@@ -3,7 +3,7 @@
     "name": "GLBPay",
     "slug": "GLBPay",
     "version": "1.0.0",
-    "scheme": "GLBPay",
+    "scheme": "glbpay",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -22,7 +22,8 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.ayodhyadham211797798.GLBPay"
+      "package": "com.ayodhyadham211797798.GLBPay",
+      "permissions": ["android.permission.MODIFY_AUDIO_SETTINGS"]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -31,13 +32,23 @@
       "expo-router",
       "expo-secure-store",
       "expo-font",
-      "expo-audio"
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ]
     ],
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "100a2873-a584-4859-921d-25dffd227d4a"
+        "projectId": "95c3fcba-faee-4eaf-8bc2-469b67b3ee2b"
       }
-    }
+    },
+    "owner": "vanshtiwa"
   }
 }
