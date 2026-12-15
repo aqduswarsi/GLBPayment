@@ -59,7 +59,7 @@ export default function ChangePassword() {
     if (password !== password.trim()) {
       return Alert.alert('Remove spaces at the start or end of your new password.');
     }
-    if (password === oldPassword.trim()) {
+    if (password === oldPassword) {
       return Alert.alert('Choose a password different from your current one.');
     }
     if (password !== confirmation) {
@@ -77,6 +77,14 @@ export default function ChangePassword() {
         body: JSON.stringify({ old_password: oldPassword, new_password: password }),
       });
       const result = await response.json().catch(() => null);
+      if (response.status === 401 || response.status === 403) {
+        return Alert.alert('Session expired', 'Sign in again to change your password.', [
+          { text: 'Sign in', onPress: async () => {
+            await SecureStore.deleteItemAsync('user_token');
+            router.replace('/login');
+          } },
+        ]);
+      }
       if (!response.ok || !result?.msg) {
         return Alert.alert('Could not change password', result?.msg || 'Please try again later.');
       }
