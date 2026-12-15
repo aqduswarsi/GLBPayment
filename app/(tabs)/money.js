@@ -76,7 +76,7 @@ const Money = () => {
         try {
             const token = await SecureStore.getItemAsync('user_token');
             if (token) {
-                const response = await fetch('https://glbpay.onrender.com/api/app/consumer-profile', {
+                const response = await fetch('https://glbpay-master.onrender.com/api/app/consumer-profile', {
                     method: 'GET',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -97,7 +97,7 @@ const Money = () => {
             setLoading(true);
             const token = await SecureStore.getItemAsync('user_token');
 
-            const response = await fetch(`https://glbpay.onrender.com/api/app/get-all-active-upi`, {
+            const response = await fetch(`https://glbpay-master.onrender.com/api/app/get-all-active-upi`, {
                 method: "GET",
                 headers: {
                     'Authorization': `Bearer ${token}`
@@ -121,7 +121,7 @@ const Money = () => {
             setLoadingTxn(true);
             const token = await SecureStore.getItemAsync('user_token');
 
-            const response = await fetch(`https://glbpay.onrender.com/api/app/all-txn`, {
+            const response = await fetch(`https://glbpay-master.onrender.com/api/app/all-txn`, {
                 method: "GET",
                 headers: {
                     'Authorization': `Bearer ${token}`
@@ -504,7 +504,7 @@ const Money = () => {
                 throw new Error('Please log in again to view your account balance.');
             }
 
-            const pinResponse = await fetch('https://glbpay.onrender.com/api/app/account-balance', {
+            const pinResponse = await fetch('https://glbpay-master.onrender.com/api/app/account-balance', {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -520,7 +520,7 @@ const Money = () => {
                 throw new Error(pinResult?.msg || 'UPI PIN verification failed.');
             }
 
-            const accountsResponse = await fetch('https://glbpay.onrender.com/api/home/my-accounts', {
+            const accountsResponse = await fetch('https://glbpay-master.onrender.com/api/home/my-accounts', {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,

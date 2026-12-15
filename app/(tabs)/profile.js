@@ -77,7 +77,7 @@ const Profile = () => {
           };
 
           // 1. Fetch Consumer Profile API
-          const profileResponse = await fetch('https://glbpay.onrender.com/api/app/consumer-profile', {
+          const profileResponse = await fetch('https://glbpay-master.onrender.com/api/app/consumer-profile', {
             method: 'GET',
             headers: authHeaders,
           });
@@ -101,7 +101,7 @@ const Profile = () => {
           }
 
           // 2. Fetch All Active GLB  API
-          const upiResponse = await fetch('https://glbpay.onrender.com/api/app/get-all-active-upi', {
+          const upiResponse = await fetch('https://glbpay-master.onrender.com/api/app/get-all-active-upi', {
             method: 'GET',
             headers: authHeaders,
           });

@@ -84,7 +84,7 @@ const QRPage = () => {
             setLoading(true);
             const token = await SecureStore.getItemAsync('user_token');
 
-            const getData = await fetch(`https://glbpay.onrender.com/api/app/get-all-active-upi`, {
+            const getData = await fetch(`https://glbpay-master.onrender.com/api/app/get-all-active-upi`, {
                 method: "GET",
                 headers: {
                     'Authorization': `Bearer ${token}`

@@ -23,7 +23,7 @@ const GLBPayClone = () => {
         const token = await SecureStore.getItemAsync('user_token');
 
         if (token) {
-          const response = await fetch('https://glbpay.onrender.com/api/app/consumer-profile', {
+          const response = await fetch('https://glbpay-master.onrender.com/api/app/consumer-profile', {
             method: 'GET',
             headers: {
               'Authorization': `Bearer ${token}`,
@@ -54,7 +54,7 @@ const GLBPayClone = () => {
       try {
         const token = await SecureStore.getItemAsync('user_token');
 
-        const response = await fetch('https://glbpay.onrender.com/api/app/recent-txn', {
+        const response = await fetch('https://glbpay-master.onrender.com/api/app/recent-txn', {
           method: 'GET',
           headers: {
             'Authorization': `Bearer ${token}`,

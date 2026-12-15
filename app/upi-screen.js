@@ -114,7 +114,7 @@ const UpiScreen = () => {
     try {
       const token = await SecureStore.getItemAsync("user_token");
       const response = await fetch(
-        `https://glbpay.onrender.com/api/app/get-primary-upi/${accountNumber}`,
+        `https://glbpay-master.onrender.com/api/app/get-primary-upi/${accountNumber}`,
         {
           method: "GET",
           headers: { Authorization: `Bearer ${token}` },
@@ -134,7 +134,7 @@ const UpiScreen = () => {
       setLoading(true);
       const token = await SecureStore.getItemAsync("user_token");
       const response = await fetch(
-        `https://glbpay.onrender.com/api/app/get-all-active-upi`,
+        `https://glbpay-master.onrender.com/api/app/get-all-active-upi`,
         {
           method: "GET",
           headers: { Authorization: `Bearer ${token}` },
@@ -279,7 +279,7 @@ const UpiScreen = () => {
     try {
       const token = await SecureStore.getItemAsync("user_token");
       const checkPinResponse = await fetch(
-        `https://glbpay.onrender.com/api/app/get-upi-pin?accountNumber=${selectedAccount.saving_number}`,
+        `https://glbpay-master.onrender.com/api/app/get-upi-pin?accountNumber=${selectedAccount.saving_number}`,
         {
           method: "GET",
           headers: { Authorization: `Bearer ${token}` },
@@ -295,8 +295,8 @@ const UpiScreen = () => {
 
             // Endpoint selection based on flowType
             const endpoint = isBankFlow
-              ? `https://glbpay.onrender.com/api/app/bank-transfer`
-              : `https://glbpay.onrender.com/api/app/upi-transfer`;
+              ? `https://glbpay-master.onrender.com/api/app/bank-transfer`
+              : `https://glbpay-master.onrender.com/api/app/upi-transfer`;
 
             // Payload body based on flowType
             const requestBody = isBankFlow

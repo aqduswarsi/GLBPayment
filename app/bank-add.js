@@ -90,7 +90,7 @@ const BankAdd = () => {
                 return;
             }
 
-            const response = await fetch('https://glbpay.onrender.com/api/app/get-all-active-upi', {
+            const response = await fetch('https://glbpay-master.onrender.com/api/app/get-all-active-upi', {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -119,7 +119,7 @@ const BankAdd = () => {
                 return;
             }
 
-            const response = await fetch('https://glbpay.onrender.com/api/app/link-bank/all', {
+            const response = await fetch('https://glbpay-master.onrender.com/api/app/link-bank/all', {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -149,7 +149,7 @@ const BankAdd = () => {
 
         try {
             const token = await SecureStore.getItemAsync('user_token');
-            const response = await fetch('https://glbpay.onrender.com/api/app/get-all-inactive-upi', {
+            const response = await fetch('https://glbpay-master.onrender.com/api/app/get-all-inactive-upi', {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -308,7 +308,7 @@ const BankAdd = () => {
                 branch: branchName,
             };
 
-            const response = await fetch('https://glbpay.onrender.com/api/app/link-bank', {
+            const response = await fetch('https://glbpay-master.onrender.com/api/app/link-bank', {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -414,7 +414,7 @@ const BankAdd = () => {
         setActivating(true);
         try {
             const token = await SecureStore.getItemAsync('user_token');
-            const response = await fetch('https://glbpay.onrender.com/api/app/activate-upi', {
+            const response = await fetch('https://glbpay-master.onrender.com/api/app/activate-upi', {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,

@@ -71,7 +71,7 @@ export default function ChangePassword() {
       const token = await SecureStore.getItemAsync('user_token');
       if (!token) return router.replace('/login');
 
-      const response = await fetch('https://glbpay.onrender.com/api/app/change-password', {
+      const response = await fetch('https://glbpay-master.onrender.com/api/app/change-password', {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ old_password: oldPassword, new_password: password }),
