@@ -276,6 +276,13 @@ const Profile = () => {
                 action: 'alert'
               },
               {
+                icon: 'lock-reset',
+                label: 'Change Password',
+                sub: 'Update your login password',
+                route: '/change-password',
+                action: 'navigate'
+              },
+              {
                 icon: 'shield-check-outline',
                 label: 'Security',
                 sub: '2FA, PIN, Biometrics',

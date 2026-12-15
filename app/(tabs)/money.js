@@ -22,6 +22,7 @@ import { useRouter } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as FileSystem from 'expo-file-system';
+import BalanceScreen from "../../components/BalanceScreen";
 
 const { width, height } = Dimensions.get('window');
 
@@ -38,7 +39,6 @@ const Money = () => {
     const [dateFilter, setDateFilter] = useState('ALL');
     const [downloading, setDownloading] = useState(false);
 
-    // Full Screen UPI PIN Flow States
     const [isPinActive, setIsPinActive] = useState(false);
     const [pin, setPin] = useState('');
     const pinLength = 4;
@@ -472,21 +472,20 @@ const Money = () => {
 
     const handleKeyPress = (num) => {
         if (pin.length < pinLength) {
-            setPin(prev => prev + num);
+            setPin((currentPin) => currentPin + num);
         }
     };
 
     const handleBackspace = () => {
-        if (pin.length > 0) {
-            setPin(prev => prev.slice(0, -1));
-        }
+        setPin((currentPin) => currentPin.slice(0, -1));
     };
 
     const triggerCheckBalance = (account) => {
         if (isProcessing) return;
+
+        setActiveAccountForBalance(account);
         setPin('');
         setFetchedBalance(null);
-        setActiveAccountForBalance(account);
         setIsPinActive(true);
     };
 
@@ -495,298 +494,415 @@ const Money = () => {
             Alert.alert('Required', `Please enter your ${pinLength}-digit UPI PIN`);
             return;
         }
-
         if (!activeAccountForBalance || isProcessing) return;
 
         setIsPinActive(false);
         setIsProcessing(true);
-
-        const currentAccountNumber = activeAccountForBalance.saving_number;
-
         try {
             const token = await SecureStore.getItemAsync('user_token');
+            if (!token) {
+                throw new Error('Please log in again to view your account balance.');
+            }
 
-            setTimeout(async () => {
-                try {
-                    const response = await fetch(`https://glbpay.onrender.com/api/app/account-balance`, {
-                        method: "POST",
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        body: JSON.stringify({
-                            accountNumber: currentAccountNumber,
-                            upiPin: pin
-                        })
-                    });
+            const pinResponse = await fetch('https://glbpay.onrender.com/api/app/account-balance', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    accountNumber: activeAccountForBalance.saving_number,
+                    upiPin: pin,
+                }),
+            });
+            const pinResult = await pinResponse.json();
+            if (!pinResponse.ok) {
+                throw new Error(pinResult?.msg || 'UPI PIN verification failed.');
+            }
 
-                    const result = await response.json();
-                    setIsProcessing(false);
+            const accountsResponse = await fetch('https://glbpay.onrender.com/api/home/my-accounts', {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+            const accountsResult = await accountsResponse.json();
 
-                    if (response.ok && result.data) {
-                        setFetchedBalance(result.data.balance);
-                        setShowBalanceModal(true);
-                        setPin('');
-                    } else {
-                        Alert.alert('Verification Failed', result.msg || 'Invalid UPI PIN');
-                        setPin('');
-                    }
-                } catch (error) {
-                    setIsProcessing(false);
-                    Alert.alert('Error', 'Failed to connect to server');
-                    setPin('');
-                }
-            }, 3500);
+            if (!accountsResponse.ok) {
+                throw new Error(accountsResult?.msg || 'Unable to load your accounts.');
+            }
 
+            if (!Array.isArray(accountsResult?.data)) {
+                throw new Error('The accounts response did not include account data.');
+            }
+
+            const matchingAccount = accountsResult.data.find(
+                (item) => String(item?.saving_number) === String(activeAccountForBalance?.saving_number)
+            );
+
+            if (!matchingAccount) {
+                throw new Error('The selected account was not found in your account list.');
+            }
+
+            const balanceValue = matchingAccount.initital_d;
+            const balance = Number(balanceValue);
+            if (balanceValue === null || balanceValue === undefined ||
+                balanceValue === '' || !Number.isFinite(balance)) {
+                throw new Error('A valid balance was not returned for this account.');
+            }
+
+            setFetchedBalance(balance);
+            setShowBalanceModal(true);
         } catch (error) {
+            console.error('Error verifying PIN or fetching account balance:', error);
+            Alert.alert('Balance unavailable', error.message || 'Unable to verify your PIN or load your balance.');
+        } finally {
+            setPin('');
             setIsProcessing(false);
-            Alert.alert('Security Error', 'Process failure');
         }
     };
 
     return (
-        <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#E9EFFC" />
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" backgroundColor="#E9EFFC" />
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 20 }}
+        >
+          <ImageBackground
+            source={require("../../assets/glb_pay_profile.png")}
+            style={styles.headerBg}
+            imageStyle={{ resizeMode: "stretch" }}
+          >
+            <View style={styles.logoHeaderContainer}>
+              <Image
+                source={require("../../assets/icon.png")}
+                style={styles.headerLogo}
+              />
+              <Text style={styles.headerTitle}>Money</Text>
+            </View>
+          </ImageBackground>
 
-                <ImageBackground
-                    source={require('../../assets/glb_pay_profile.png')}
-                    style={styles.headerBg}
-                    imageStyle={{ resizeMode: 'stretch' }}
+          <View style={styles.content}>
+            {/* Dynamic Bank Accounts Section */}
+            <View style={styles.section}>
+              {loading ? (
+                <View style={styles.loaderContainer}>
+                  <ActivityIndicator size="small" color="#1C3383" />
+                  <Text style={styles.loadingText}>Fetching accounts...</Text>
+                </View>
+              ) : accounts.length === 0 ? (
+                <View style={styles.emptyContainer}>
+                  <Text style={styles.emptyText}>No active accounts found</Text>
+                </View>
+              ) : (
+                accounts.map((bank, index) => (
+                  <View key={bank._id || index} style={styles.bankItem}>
+                    <Image
+                      source={require("../../assets/icon.png")}
+                      style={styles.bankLogoImage}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.bankName}>
+                        GLB Payment ••••{getLastFourDigits(bank.saving_number)}
+                      </Text>
+                      <Text style={styles.accountType}>Savings account</Text>
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => triggerCheckBalance(bank)}
+                      disabled={isProcessing}
+                    >
+                      <Text style={styles.checkBalance}>Check balance</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))
+              )}
+            </View>
+
+            {/* Transaction History Section */}
+            <View style={styles.historySection}>
+              <View style={styles.historyHeader}>
+                <Text style={styles.sectionTitle}>Transaction history</Text>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
                 >
-                    <View style={styles.logoHeaderContainer}>
-                        <Image source={require('../../assets/icon.png')} style={styles.headerLogo} />
-                        <Text style={styles.headerTitle}>Money</Text>
-                    </View>
-                </ImageBackground>
-
-                <View style={styles.content}>
-                    {/* Dynamic Bank Accounts Section */}
-                    <View style={styles.section}>
-                        {loading ? (
-                            <View style={styles.loaderContainer}>
-                                <ActivityIndicator size="small" color="#1C3383" />
-                                <Text style={styles.loadingText}>Fetching accounts...</Text>
-                            </View>
-                        ) : accounts.length === 0 ? (
-                            <View style={styles.emptyContainer}>
-                                <Text style={styles.emptyText}>No active accounts found</Text>
-                            </View>
-                        ) : (
-                            accounts.map((bank, index) => (
-                                <View key={bank._id || index} style={styles.bankItem}>
-                                    <Image source={require('../../assets/icon.png')} style={styles.bankLogoImage} />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={styles.bankName}>GLB Payment ••••{getLastFourDigits(bank.saving_number)}</Text>
-                                        <Text style={styles.accountType}>Savings account</Text>
-                                    </View>
-                                    <TouchableOpacity onPress={() => triggerCheckBalance(bank)} disabled={isProcessing}>
-                                        <Text style={styles.checkBalance}>Check balance</Text>
-                                    </TouchableOpacity>
-                                </View>
-                            ))
-                        )}
-                    </View>
-
-                    {/* Transaction History Section */}
-                    <View style={styles.historySection}>
-                        <View style={styles.historyHeader}>
-                            <Text style={styles.sectionTitle}>Transaction history</Text>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                                {filteredTxnList.length > 0 && (
-                                    <TouchableOpacity
-                                        onPress={downloadStatement}
-                                        disabled={downloading}
-                                        style={styles.downloadBtn}
-                                    >
-                                        {downloading ? (
-                                            <ActivityIndicator size="small" color="#1C3383" />
-                                        ) : (
-                                            <>
-                                                <Ionicons name="download-outline" size={18} color="#1C3383" />
-                                                <Text style={styles.downloadBtnText}>PDF</Text>
-                                            </>
-                                        )}
-                                    </TouchableOpacity>
-                                )}
-                                {filteredTxnList.length > 10 && (
-                                    <TouchableOpacity onPress={() => setShowAllTxn(!showAllTxn)}>
-                                        <Text style={styles.seeAll}>
-                                            {showAllTxn ? 'See less ^' : `See all >`}
-                                        </Text>
-                                    </TouchableOpacity>
-                                )}
-                            </View>
-                        </View>
-
-                        {/* Date Filter Tabs Container */}
-                        <View style={styles.filterContainer}>
-                            {['ALL', 'TODAY', 'YESTERDAY', '7_DAYS'].map((filterType) => (
-                                <TouchableOpacity
-                                    key={filterType}
-                                    style={[styles.filterTab, dateFilter === filterType && styles.activeFilterTab]}
-                                    onPress={() => setDateFilter(filterType)}
-                                >
-                                    <Text style={[styles.filterTabText, dateFilter === filterType && styles.activeFilterTabText]}>
-                                        {filterType === '7_DAYS' ? '7 Days' : filterType.charAt(0) + filterType.slice(1).toLowerCase()}
-                                    </Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-
-                        {loadingTxn ? (
-                            <View style={styles.loaderContainer}>
-                                <ActivityIndicator size="small" color="#1C3383" />
-                                <Text style={styles.loadingText}>Loading statements...</Text>
-                            </View>
-                        ) : visibleTransactions.length === 0 ? (
-                            <View style={styles.emptyContainer}>
-                                <Text style={styles.emptyText}>No statements record found</Text>
-                            </View>
-                        ) : (
-                            visibleTransactions.map((item, index) => {
-                                const displayName = getTxnDisplayDetails(item);
-                                const isCredit = item.type === 'CREDIT';
-                                return (
-                                    <TouchableOpacity
-                                        key={item.id || index}
-                                        style={styles.historyItem}
-                                        onPress={() => handleTransactionClick(item)}
-                                        activeOpacity={0.7}
-                                    >
-                                        <View style={[styles.avatar, { backgroundColor: isCredit ? '#00C853' : '#1C3383' }]}>
-                                            <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 16 }}>
-                                                {displayName ? displayName[0].toUpperCase() : 'T'}
-                                            </Text>
-                                        </View>
-                                        <View style={{ flex: 1, marginLeft: 15 }}>
-                                            <Text style={styles.historyName} numberOfLines={1}>{displayName}</Text>
-                                            <Text style={styles.historyDate}>{formatTxnDate(item.date)}</Text>
-                                        </View>
-                                        <Text style={[styles.historyAmount, { color: isCredit ? '#00C853' : '#1C3383' }]}>
-                                            {isCredit ? `+ ₹${item.amount}` : `₹${item.amount}`}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })
-                        )}
-                    </View>
+                  {filteredTxnList.length > 0 && (
+                    <TouchableOpacity
+                      onPress={downloadStatement}
+                      disabled={downloading}
+                      style={styles.downloadBtn}
+                    >
+                      {downloading ? (
+                        <ActivityIndicator size="small" color="#1C3383" />
+                      ) : (
+                        <>
+                          <Ionicons
+                            name="download-outline"
+                            size={18}
+                            color="#1C3383"
+                          />
+                          <Text style={styles.downloadBtnText}>PDF</Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  )}
+                  {filteredTxnList.length > 10 && (
+                    <TouchableOpacity
+                      onPress={() => setShowAllTxn(!showAllTxn)}
+                    >
+                      <Text style={styles.seeAll}>
+                        {showAllTxn ? "See less ^" : `See all >`}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
-            </ScrollView>
+              </View>
 
-            {/* --- FULL SCREEN MODAL FOR ENTER THE UPI (GLB Payment) PIN--- */}
-            <Modal
-                visible={isPinActive}
-                transparent={false}
-                animationType="slide"
-                statusBarTranslucent={true}
-                onRequestClose={() => setIsPinActive(false)}
-            >
-                <SafeAreaView style={styles.absoluteFullScreenPinContainer}>
-                    <StatusBar barStyle="dark-content" backgroundColor="#FFF" />
+              {/* Date Filter Tabs Container */}
+              <View style={styles.filterContainer}>
+                {["ALL", "TODAY", "YESTERDAY", "7_DAYS"].map((filterType) => (
+                  <TouchableOpacity
+                    key={filterType}
+                    style={[
+                      styles.filterTab,
+                      dateFilter === filterType && styles.activeFilterTab,
+                    ]}
+                    onPress={() => setDateFilter(filterType)}
+                  >
+                    <Text
+                      style={[
+                        styles.filterTabText,
+                        dateFilter === filterType && styles.activeFilterTabText,
+                      ]}
+                    >
+                      {filterType === "7_DAYS"
+                        ? "7 Days"
+                        : filterType.charAt(0) +
+                          filterType.slice(1).toLowerCase()}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
 
-                    <View style={styles.modalTopHeaderRow}>
-                        <View style={styles.headerLeftInfo}>
-                            <Text style={styles.modalHeaderTitleText}>GLB Payment SECURE UPI TRANSACTION</Text>
-                        </View>
-                        <Ionicons name="lock-closed" size={15} color="#1C3383" />
-                    </View>
-
-                    <View style={styles.pinBankDetailsHeader}>
-                        <Text style={styles.pinBankText}>
-                            GLB Payment Savings Account : XXXXXX{getLastFourDigits(activeAccountForBalance?.saving_number)}
+              {loadingTxn ? (
+                <View style={styles.loaderContainer}>
+                  <ActivityIndicator size="small" color="#1C3383" />
+                  <Text style={styles.loadingText}>Loading statements...</Text>
+                </View>
+              ) : visibleTransactions.length === 0 ? (
+                <View style={styles.emptyContainer}>
+                  <Text style={styles.emptyText}>
+                    No statements record found
+                  </Text>
+                </View>
+              ) : (
+                visibleTransactions.map((item, index) => {
+                  const displayName = getTxnDisplayDetails(item);
+                  const isCredit = item.type === "CREDIT";
+                  return (
+                    <TouchableOpacity
+                      key={item.id || index}
+                      style={styles.historyItem}
+                      onPress={() => handleTransactionClick(item)}
+                      activeOpacity={0.7}
+                    >
+                      <View
+                        style={[
+                          styles.avatar,
+                          { backgroundColor: isCredit ? "#00C853" : "#1C3383" },
+                        ]}
+                      >
+                        <Text
+                          style={{
+                            color: "#fff",
+                            fontWeight: "bold",
+                            fontSize: 16,
+                          }}
+                        >
+                          {displayName ? displayName[0].toUpperCase() : "T"}
                         </Text>
-                    </View>
-
-                    <View style={styles.pinBodyContainer}>
-                        <Text style={styles.enterPinLabel}>ENTER 4-DIGIT UPI PIN</Text>
-
-                        <View style={styles.linesContainer}>
-                            {Array(pinLength).fill(0).map((_, index) => (
-                                <View key={index} style={styles.lineWrapper}>
-                                    {pin.length > index ? (
-                                        <View style={styles.filledDotIndicator} />
-                                    ) : (
-                                        <View style={styles.emptyLineIndicator} />
-                                    )}
-                                </View>
-                            ))}
-                        </View>
-
-                        <View style={styles.securityWarningRow}>
-                            <Ionicons name="shield-checkmark" size={14} color="#64748B" style={{ marginRight: 5 }} />
-                            <Text style={styles.securityWarningText}>You are entering PIN on a secured UPI gateway</Text>
-                        </View>
-                    </View>
-
-                    <View style={styles.keypadGrid}>
-                        <View style={styles.gridRow}>
-                            {['1', '2', '3'].map(num => (
-                                <TouchableOpacity key={num} style={styles.gridKey} onPress={() => handleKeyPress(num)}>
-                                    <Text style={styles.gridKeyText}>{num}</Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-                        <View style={styles.gridRow}>
-                            {['4', '5', '6'].map(num => (
-                                <TouchableOpacity key={num} style={styles.gridKey} onPress={() => handleKeyPress(num)}>
-                                    <Text style={styles.gridKeyText}>{num}</Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-                        <View style={styles.gridRow}>
-                            {['7', '8', '9'].map(num => (
-                                <TouchableOpacity key={num} style={styles.gridKey} onPress={() => handleKeyPress(num)}>
-                                    <Text style={styles.gridKeyText}>{num}</Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-                        <View style={styles.gridRow}>
-                            <TouchableOpacity style={[styles.gridKey, { backgroundColor: '#F8FAFC' }]} onPress={handleBackspace}>
-                                <Ionicons name="backspace-outline" size={24} color="#333" />
-                            </TouchableOpacity>
-
-                            <TouchableOpacity style={styles.gridKey} onPress={() => handleKeyPress('0')}>
-                                <Text style={styles.gridKeyText}>0</Text>
-                            </TouchableOpacity>
-
-                            <TouchableOpacity style={[styles.gridKey, { backgroundColor: '#1C3383' }]} onPress={handleSubmitPin}>
-                                <Ionicons name="checkmark-sharp" size={26} color="#FFF" />
-                            </TouchableOpacity>
-                        </View>
-                    </View>
-                </SafeAreaView>
-            </Modal>
-
-            {/* --- CLEAN PRODUCTION LOADER --- */}
-            <Modal visible={isProcessing} transparent={true} animationType="fade">
-                <View style={styles.processingOverlay}>
-                    <View style={styles.cleanProcessingCard}>
-                        <ActivityIndicator size="large" color="#1C3383" style={{ marginBottom: 18 }} />
-                        <Text style={styles.processingTitle}>Verifying UPI Credentials</Text>
-                        <Text style={styles.processingSubtitle}>Contacting bank servers safely...</Text>
-                    </View>
-                </View>
-            </Modal>
-
-            {/* --- SECURE BALANCE DISPLAY OVERLAY --- */}
-            <Modal visible={showBalanceModal} transparent={true} animationType="fade" onRequestClose={() => setShowBalanceModal(false)}>
-                <View style={styles.processingOverlay}>
-                    <View style={styles.balanceCard}>
-                        <Ionicons name="checkmark-circle" size={54} color="green" style={{ marginBottom: 12 }} />
-                        <Text style={styles.balanceLabel}>Available Balance</Text>
-                        <Text style={styles.balanceDisplayAmount}>₹{fetchedBalance}</Text>
-                        <Text style={styles.balanceAccountSubtitle}>
-                            Account: GLB Payment (••••{getLastFourDigits(activeAccountForBalance?.saving_number)})
+                      </View>
+                      <View style={{ flex: 1, marginLeft: 15 }}>
+                        <Text style={styles.historyName} numberOfLines={1}>
+                          {displayName}
                         </Text>
-                        
-                        <TouchableOpacity style={styles.closeBalanceBtn} onPress={() => setShowBalanceModal(false)}>
-                            <Text style={styles.closeBalanceBtnText}>Dismiss</Text>
-                        </TouchableOpacity>
-                    </View>
+                        <Text style={styles.historyDate}>
+                          {formatTxnDate(item.date)}
+                        </Text>
+                      </View>
+                      <Text
+                        style={[
+                          styles.historyAmount,
+                          { color: isCredit ? "#00C853" : "#1C3383" },
+                        ]}
+                      >
+                        {isCredit ? `+ ₹${item.amount}` : `₹${item.amount}`}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })
+              )}
+            </View>
+          </View>
+        </ScrollView>
+
+        {/* UPI PIN confirmation is required only in the mobile app. */}
+        <Modal
+          visible={isPinActive}
+          transparent={false}
+          animationType="slide"
+          statusBarTranslucent
+          onRequestClose={() => {
+            setIsPinActive(false);
+            setPin("");
+          }}
+        >
+          <SafeAreaView style={styles.pinScreen}>
+            <StatusBar barStyle="dark-content" backgroundColor="#FFF" />
+            <View style={styles.pinHeader}>
+              <View>
+                <View style={styles.upiLogoRow}>
+                  <Text style={styles.upiLogoText}>UPI</Text>
+                  <Text style={styles.upiLogoArrow}>▶</Text>
                 </View>
-            </Modal>
-        </SafeAreaView>
+                <Text style={styles.upiLogoSub}>
+                  UNIFIED PAYMENTS INTERFACE
+                </Text>
+                <Text style={styles.pinBankName}>
+                  GLB Pay -{" "}
+                  {getLastFourDigits(activeAccountForBalance?.saving_number)}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => {
+                  setIsPinActive(false);
+                  setPin("");
+                }}
+                style={styles.closeBtn}
+              >
+                <Ionicons name="close" size={30} color="#444" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.balancePinBanner}>
+              <View>
+                <Text style={styles.balancePinTitle}>
+                  Check account balance
+                </Text>
+                <Text style={styles.balancePinSubtitle}>
+                  Account ••••
+                  {getLastFourDigits(activeAccountForBalance?.saving_number)}
+                </Text>
+              </View>
+              <View style={styles.balancePinIcon}>
+                <Ionicons name="wallet-outline" size={20} color="#FFF" />
+              </View>
+            </View>
+
+            <View style={styles.pinCenter}>
+              <Text style={styles.enterPinTitle}>Enter your PIN</Text>
+              <View style={styles.circlesRow}>
+                {Array.from({ length: pinLength }, (_, index) => (
+                  <View
+                    key={index}
+                    style={[
+                      styles.pinCircle,
+                      pin.length > index && styles.pinCircleFilled,
+                    ]}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.warningRow}>
+              <Ionicons
+                name="information-circle-outline"
+                size={15}
+                color="#666"
+              />
+              <Text style={styles.warningText}>
+                Never share your UPI PIN with anyone
+              </Text>
+            </View>
+
+            <View style={styles.keypadContainer}>
+              {[
+                ["1", "2", "3"],
+                ["4", "5", "6"],
+                ["7", "8", "9"],
+              ].map((row, rowIndex) => (
+                <View key={rowIndex} style={styles.keyRow}>
+                  {row.map((num) => (
+                    <TouchableOpacity
+                      key={num}
+                      style={styles.pillKey}
+                      activeOpacity={0.6}
+                      onPress={() => handleKeyPress(num)}
+                    >
+                      <Text style={styles.pillKeyText}>{num}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ))}
+              <View style={styles.keyRow}>
+                <TouchableOpacity
+                  style={[styles.pillKey, styles.backspaceKey]}
+                  activeOpacity={0.6}
+                  onPress={handleBackspace}
+                >
+                  <Ionicons name="backspace-outline" size={26} color="#333" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.pillKey}
+                  activeOpacity={0.6}
+                  onPress={() => handleKeyPress("0")}
+                >
+                  <Text style={styles.pillKeyText}>0</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.pillKey, styles.checkBalanceKey]}
+                  activeOpacity={0.8}
+                  onPress={handleSubmitPin}
+                >
+                  <Text style={styles.checkBalanceKeyText}>Check</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </SafeAreaView>
+        </Modal>
+
+        {/* --- CLEAN PRODUCTION LOADER --- */}
+        <Modal visible={isProcessing} transparent={true} animationType="fade">
+          <View style={styles.processingOverlay}>
+            <View style={styles.cleanProcessingCard}>
+              <ActivityIndicator
+                size="large"
+                color="#1C3383"
+                style={{ marginBottom: 18 }}
+              />
+              <Text style={styles.processingTitle}>
+                Verifying PIN & Fetching Balance
+              </Text>
+              <Text style={styles.processingSubtitle}>
+                Checking your PIN and loading account details...
+              </Text>
+            </View>
+          </View>
+        </Modal>
+
+        {/* --- SECURE BALANCE DISPLAY OVERLAY --- */}
+        <BalanceScreen
+          visible={showBalanceModal}
+          balance={fetchedBalance}
+          lastFour={getLastFourDigits(activeAccountForBalance?.saving_number)}
+          onClose={() => setShowBalanceModal(false)}
+        />
+      </SafeAreaView>
     );
 };
 
@@ -852,39 +968,32 @@ const styles = StyleSheet.create({
     emptyContainer: { padding: 20, alignItems: 'center', justifyContent: 'center' },
     emptyText: { color: '#888', fontSize: 15, fontWeight: '500' },
 
-    absoluteFullScreenPinContainer: {
-        flex: 1,
-        backgroundColor: '#FFF',
-        height: height
-    },
-    modalTopHeaderRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingTop: Platform.OS === 'ios' ? 10 : 25,
-        paddingBottom: 15,
-        borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
-        backgroundColor: '#FFF'
-    },
-    headerLeftInfo: { flexDirection: 'column' },
-    modalHeaderTitleText: { fontSize: 12, fontWeight: '700', color: '#64748B', letterSpacing: 0.8 },
-    pinBankDetailsHeader: { paddingVertical: 16, backgroundColor: '#F8FAFC', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-    pinBankText: { fontSize: 14, fontWeight: '600', color: '#1C3383', paddingHorizontal: 20, textAlign: 'center' },
-    pinBodyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 40 },
-    enterPinLabel: { fontSize: 14, fontWeight: '700', color: '#475569', letterSpacing: 1.5, marginBottom: 35 },
-    linesContainer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', width: '80%', height: 50 },
-    lineWrapper: { width: 40, height: 40, marginHorizontal: 10, justifyContent: 'center', alignItems: 'center' },
-    emptyLineIndicator: { width: 16, height: 2, backgroundColor: '#CBD5E1', borderRadius: 1 },
-    filledDotIndicator: { width: 14, height: 14, borderRadius: 7, backgroundColor: '#1C3383' },
-    securityWarningRow: { flexDirection: 'row', alignItems: 'center', marginTop: 45 },
-    securityWarningText: { fontSize: 12, color: '#64748B', fontWeight: '500' },
-
-    keypadGrid: { backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0' },
-    gridRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-    gridKey: { flex: 1, height: height * 0.09, minHeight: 72, justifyContent: 'center', alignItems: 'center', borderRightWidth: 1, borderRightColor: '#E2E8F0' },
-    gridKeyText: { fontSize: 28, color: '#0F172A', fontWeight: '400' },
+    pinScreen: { flex: 1, backgroundColor: '#EEF2F7' },
+    pinHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12 },
+    upiLogoRow: { flexDirection: 'row', alignItems: 'center' },
+    upiLogoText: { fontSize: 30, fontWeight: '900', fontStyle: 'italic', color: '#3D3D3D', letterSpacing: 1 },
+    upiLogoArrow: { fontSize: 16, color: '#F58220', marginLeft: 2, marginTop: 2 },
+    upiLogoSub: { fontSize: 6, color: '#666', letterSpacing: 0.3, marginTop: -2, marginBottom: 6 },
+    pinBankName: { fontSize: 16, color: '#333', fontWeight: '500' },
+    closeBtn: { padding: 4, marginTop: 10 },
+    balancePinBanner: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#FBE9CF', paddingHorizontal: 20, paddingVertical: 14, marginHorizontal: 12, borderRadius: 4 },
+    balancePinTitle: { fontSize: 20, fontWeight: '500', color: '#222' },
+    balancePinSubtitle: { fontSize: 15, color: '#444', marginTop: 2 },
+    balancePinIcon: { width: 32, height: 32, borderRadius: 6, backgroundColor: '#2F80ED', justifyContent: 'center', alignItems: 'center' },
+    pinCenter: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+    enterPinTitle: { fontSize: 18, fontWeight: '700', color: '#222', marginBottom: 22 },
+    circlesRow: { flexDirection: 'row', alignItems: 'center' },
+    pinCircle: { width: 30, height: 30, borderRadius: 15, borderWidth: 1.5, borderColor: '#555', marginHorizontal: 13, backgroundColor: 'transparent' },
+    pinCircleFilled: { backgroundColor: '#222', borderColor: '#222' },
+    warningRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: 12 },
+    warningText: { fontSize: 14, color: '#555', marginLeft: 4 },
+    keypadContainer: { backgroundColor: '#E6ECF4', paddingHorizontal: 10, paddingTop: 8, paddingBottom: Platform.OS === 'ios' ? 24 : 12 },
+    keyRow: { flexDirection: 'row', justifyContent: 'space-between' },
+    pillKey: { flex: 1, height: 62, marginHorizontal: 6, marginVertical: 5, borderRadius: 31, backgroundColor: '#F4F7FB', justifyContent: 'center', alignItems: 'center' },
+    pillKeyText: { fontSize: 30, color: '#333', fontWeight: '300' },
+    backspaceKey: { backgroundColor: '#D3DCEB' },
+    checkBalanceKey: { backgroundColor: '#0D3FBF' },
+    checkBalanceKeyText: { fontSize: 16, color: '#FFF', fontWeight: '600' },
 
     processingOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.6)', justifyContent: 'center', alignItems: 'center' },
     cleanProcessingCard: { backgroundColor: '#FFF', width: width * 0.82, paddingVertical: 30, paddingHorizontal: 20, borderRadius: 16, alignItems: 'center', elevation: 8 },

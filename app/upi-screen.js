@@ -11,10 +11,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  ActivityIndicator,
   Modal,
   TouchableWithoutFeedback,
   Keyboard,
+  StatusBar,
+  Animated,
+  Easing,
 } from "react-native";
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -44,16 +46,22 @@ const UpiScreen = () => {
   const [senderUpiId, setSenderUpiId] = useState("");
   const [receiverUpiId, setReceiverUpiId] = useState("");
 
-  // Professional 5-Second Progress Bar States
+  // Full-screen payment progress animation
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const progressInterval = useRef(null);
+  const rocketTranslateY = useRef(new Animated.Value(0)).current;
+  const rocketAnimation = useRef(null);
 
   // Helper to clear interval safely
   const stopProgressTimer = () => {
     if (progressInterval.current) {
       clearInterval(progressInterval.current);
       progressInterval.current = null;
+    }
+    if (rocketAnimation.current) {
+      rocketAnimation.current.stop();
+      rocketAnimation.current = null;
     }
   };
 
@@ -153,6 +161,12 @@ const UpiScreen = () => {
     return numStr.slice(-4);
   };
 
+  const formatAmount = () => {
+    const n = parseFloat(amount);
+    if (isNaN(n)) return "0.00";
+    return n.toFixed(2);
+  };
+
   const handleKeyPress = (num) => {
     if (pin.length < pinLength) {
       setPin((prev) => prev + num);
@@ -163,6 +177,12 @@ const UpiScreen = () => {
     if (pin.length > 0) {
       setPin((prev) => prev.slice(0, -1));
     }
+  };
+
+  const handleClosePin = () => {
+    if (isProcessing) return;
+    setPin("");
+    setIsPinActive(false);
   };
 
   const handlePayWithUpiClick = () => {
@@ -191,21 +211,27 @@ const UpiScreen = () => {
   const startProgressTimer = (onComplete) => {
     stopProgressTimer();
     setProgress(0);
-    const duration = 5000;
+    rocketTranslateY.setValue(0);
+    const duration = 3000;
     const intervalTime = 100;
-    const step = (intervalTime / duration) * 100;
+    const startedAt = Date.now();
+
+    rocketAnimation.current = Animated.timing(rocketTranslateY, {
+      toValue: -height * 0.3,
+      duration,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    });
+    rocketAnimation.current.start();
 
     progressInterval.current = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          stopProgressTimer();
-          setTimeout(() => {
-            if (onComplete) onComplete();
-          }, 100);
-          return 100;
-        }
-        return prev + step;
-      });
+      const nextProgress = Math.min(((Date.now() - startedAt) / duration) * 100, 100);
+      setProgress(nextProgress);
+
+      if (nextProgress >= 100) {
+        stopProgressTimer();
+        if (onComplete) onComplete();
+      }
     }, intervalTime);
   };
 
@@ -360,6 +386,23 @@ const UpiScreen = () => {
     }
   };
 
+  // Keypad row renderer (pill style keys)
+  const renderNumberRow = (nums) => (
+    <View style={styles.keyRow}>
+      {nums.map((num) => (
+        <TouchableOpacity
+          key={num}
+          style={styles.pillKey}
+          activeOpacity={0.6}
+          onPress={() => handleKeyPress(num)}
+          disabled={isProcessing}
+        >
+          <Text style={styles.pillKeyText}>{num}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
@@ -367,10 +410,7 @@ const UpiScreen = () => {
         style={{ flex: 1 }}
       >
         <ScrollView
-          contentContainerStyle={[
-            styles.scrollContainer,
-            isPinActive && { justifyContent: "flex-end" },
-          ]}
+          contentContainerStyle={styles.scrollContainer}
           keyboardShouldPersistTaps="handled"
         >
           {/* Top Header */}
@@ -391,12 +431,7 @@ const UpiScreen = () => {
           </View>
 
           {/* Container Wrapper */}
-          <View
-            style={[
-              styles.upperContentContainer,
-              isPinActive && styles.upperContentCenter,
-            ]}
-          >
+          <View style={styles.upperContentContainer}>
             <View style={styles.merchantCard}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
@@ -432,9 +467,7 @@ const UpiScreen = () => {
                 value={amount}
                 onChangeText={(text) => {
                   setAmount(text);
-                  if (isPinActive) setIsPinActive(false);
                 }}
-                showSoftInputOnFocus={!isPinActive}
                 editable={!isPinActive && !isProcessing}
                 autoFocus={true}
                 maxLength={9}
@@ -442,177 +475,176 @@ const UpiScreen = () => {
             </View>
 
             {/* Bank Account Selector */}
-            {!isPinActive && (
-              <View style={styles.dropdownWrapper}>
-                <Text style={styles.dropdownLabel}>Debited From:</Text>
-                <TouchableOpacity
-                  style={[
-                    styles.dropdownButton,
-                    isProcessing && { opacity: 0.6 },
-                  ]}
-                  onPress={() => setDropdownOpen(true)}
-                  disabled={isProcessing}
-                >
-                  <Ionicons
-                    name="business"
-                    size={20}
-                    color="#1C3383"
-                    style={{ marginRight: 8 }}
-                  />
-                  <Text style={styles.dropdownButtonText}>
-                    {selectedAccount
-                      ? `GLB Pay (${getLastFourDigits(selectedAccount.saving_number)})`
-                      : "Select Bank Account"}
-                  </Text>
-                  <Ionicons
-                    name="chevron-down"
-                    size={20}
-                    color="#666"
-                    style={{ marginLeft: "auto" }}
-                  />
-                </TouchableOpacity>
-                {senderUpiId ? (
-                  <Text style={styles.senderUpiText}>
-                    UPI ID: {senderUpiId}
-                  </Text>
-                ) : null}
-              </View>
-            )}
-          </View>
-
-          {/* --- UPI PIN INTERFACE --- */}
-          {isPinActive && (
-            <View style={styles.pinSectionWrapper}>
-              <View style={styles.pinBankDetailsHeader}>
-                <Text style={styles.pinBankText}>
-                  Paying via: GLB Pay{" "}
-                  {getLastFourDigits(selectedAccount?.saving_number)}
+            <View style={styles.dropdownWrapper}>
+              <Text style={styles.dropdownLabel}>Debited From:</Text>
+              <TouchableOpacity
+                style={[
+                  styles.dropdownButton,
+                  isProcessing && { opacity: 0.6 },
+                ]}
+                onPress={() => setDropdownOpen(true)}
+                disabled={isProcessing}
+              >
+                <Ionicons
+                  name="business"
+                  size={20}
+                  color="#1C3383"
+                  style={{ marginRight: 8 }}
+                />
+                <Text style={styles.dropdownButtonText}>
+                  {selectedAccount
+                    ? `GLB Pay (${getLastFourDigits(selectedAccount.saving_number)})`
+                    : "Select Bank Account"}
                 </Text>
-              </View>
-
-              <View style={styles.pinBody}>
-                <View style={styles.labelRow}>
-                  <Text style={styles.enterPinLabel}>ENTER UPI PIN</Text>
-                </View>
-
-                <View style={styles.linesContainer}>
-                  {Array(pinLength)
-                    .fill(0)
-                    .map((_, index) => (
-                      <View key={index} style={styles.lineWrapper}>
-                        {pin.length > index ? (
-                          <Text style={styles.pinCharText}>●</Text>
-                        ) : (
-                          <View style={styles.emptyLineIndicator} />
-                        )}
-                      </View>
-                    ))}
-                </View>
-              </View>
-
-              {/* Custom Numeric Keypad */}
-              <View style={styles.keypadGrid}>
-                <View style={styles.gridRow}>
-                  {["1", "2", "3"].map((num) => (
-                    <TouchableOpacity
-                      key={num}
-                      style={styles.gridKey}
-                      onPress={() => handleKeyPress(num)}
-                      disabled={isProcessing}
-                    >
-                      <Text style={styles.gridKeyText}>{num}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-                <View style={styles.gridRow}>
-                  {["4", "5", "6"].map((num) => (
-                    <TouchableOpacity
-                      key={num}
-                      style={styles.gridKey}
-                      onPress={() => handleKeyPress(num)}
-                      disabled={isProcessing}
-                    >
-                      <Text style={styles.gridKeyText}>{num}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-                <View style={styles.gridRow}>
-                  {["7", "8", "9"].map((num) => (
-                    <TouchableOpacity
-                      key={num}
-                      style={styles.gridKey}
-                      onPress={() => handleKeyPress(num)}
-                      disabled={isProcessing}
-                    >
-                      <Text style={styles.gridKeyText}>{num}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-                <View style={styles.gridRow}>
-                  <TouchableOpacity
-                    style={styles.gridKey}
-                    onPress={handleBackspace}
-                    disabled={isProcessing}
-                  >
-                    <Ionicons
-                      name="backspace"
-                      size={24}
-                      color={isProcessing ? "#AAA" : "#000"}
-                    />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.gridKey}
-                    onPress={() => handleKeyPress("0")}
-                    disabled={isProcessing}
-                  >
-                    <Text style={styles.gridKeyText}>0</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.gridKey}
-                    onPress={handleSubmitPin}
-                    disabled={isProcessing}
-                  >
-                    <Text
-                      style={[
-                        styles.submitKeyText,
-                        isProcessing && { color: "#AAA" },
-                      ]}
-                    >
-                      SUBMIT
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
+                <Ionicons
+                  name="chevron-down"
+                  size={20}
+                  color="#666"
+                  style={{ marginLeft: "auto" }}
+                />
+              </TouchableOpacity>
+              {senderUpiId ? (
+                <Text style={styles.senderUpiText}>UPI ID: {senderUpiId}</Text>
+              ) : null}
             </View>
-          )}
+          </View>
         </ScrollView>
 
         {/* Primary Bottom Action Button */}
-        {!isPinActive && (
-          <View style={styles.bottomButtonContainer}>
-            <TouchableOpacity
-              style={[
-                styles.payWithUpiBtn,
-                isProcessing && { opacity: 0.6, backgroundColor: "#555" },
-              ]}
-              onPress={handlePayWithUpiClick}
-              disabled={isProcessing}
-            >
-              <View style={styles.btnContentRow}>
-                <Text style={styles.payWithUpiText}>
-                  {isProcessing ? "Processing..." : "Pay with UPI"}
+        <View style={styles.bottomButtonContainer}>
+          <TouchableOpacity
+            style={[
+              styles.payWithUpiBtn,
+              isProcessing && { opacity: 0.6, backgroundColor: "#555" },
+            ]}
+            onPress={handlePayWithUpiClick}
+            disabled={isProcessing}
+          >
+            <View style={styles.btnContentRow}>
+              <Text style={styles.payWithUpiText}>
+                {isProcessing ? "Processing..." : "Pay with UPI"}
+              </Text>
+              <View style={styles.checkIconCircle}>
+                <Ionicons
+                  name="checkmark"
+                  size={16}
+                  color={isProcessing ? "#555" : "#1C3383"}
+                />
+              </View>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* --- FULL SCREEN UPI PIN INTERFACE (UPI app style) --- */}
+        {isPinActive && (
+          <View style={styles.pinScreen}>
+            {/* Header: UPI logo + bank name + close */}
+            <View style={styles.pinHeader}>
+              <View>
+                <View style={styles.upiLogoRow}>
+                  <Text style={styles.upiLogoText}>UPI</Text>
+                  <Text style={styles.upiLogoArrow}>▶</Text>
+                </View>
+                <Text style={styles.upiLogoSub}>
+                  UNIFIED PAYMENTS INTERFACE
                 </Text>
-                <View style={styles.checkIconCircle}>
-                  <Ionicons
-                    name="checkmark"
-                    size={16}
-                    color={isProcessing ? "#555" : "#1C3383"}
-                  />
+                <Text style={styles.pinBankName}>
+                  GLB Pay - {getLastFourDigits(selectedAccount?.saving_number)}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                onPress={handleClosePin}
+                style={styles.closeBtn}
+                disabled={isProcessing}
+              >
+                <Ionicons name="close" size={30} color="#444" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Pay banner */}
+            <View style={styles.payBanner}>
+              <View>
+                <Text style={styles.payBannerAmount}>
+                  Pay ₹{formatAmount()}
+                </Text>
+                <Text style={styles.payBannerTo} numberOfLines={1}>
+                  To {merchantName}
+                </Text>
+              </View>
+              <View style={styles.payBannerRight}>
+                <Text style={styles.payBannerArrow}>₹→</Text>
+                <View style={styles.payBannerIconBox}>
+                  <Ionicons name="person" size={14} color="#FFF" />
                 </View>
               </View>
-            </TouchableOpacity>
+            </View>
+
+            {/* Enter PIN */}
+            <View style={styles.pinCenter}>
+              <Text style={styles.enterPinTitle}>Enter your PIN</Text>
+              <View style={styles.circlesRow}>
+                {Array(pinLength)
+                  .fill(0)
+                  .map((_, index) => (
+                    <View
+                      key={index}
+                      style={[
+                        styles.pinCircle,
+                        pin.length > index && styles.pinCircleFilled,
+                      ]}
+                    />
+                  ))}
+              </View>
+            </View>
+
+            {/* Warning note */}
+            <View style={styles.warningRow}>
+              <Ionicons
+                name="information-circle-outline"
+                size={15}
+                color="#666"
+              />
+              <Text style={styles.warningText}>
+                Never enter your UPI PIN to receive money
+              </Text>
+            </View>
+
+            {/* Keypad */}
+            <View style={styles.keypadContainer}>
+              {renderNumberRow(["1", "2", "3"])}
+              {renderNumberRow(["4", "5", "6"])}
+              {renderNumberRow(["7", "8", "9"])}
+
+              <View style={styles.keyRow}>
+                <TouchableOpacity
+                  style={[styles.pillKey, styles.backspaceKey]}
+                  activeOpacity={0.6}
+                  onPress={handleBackspace}
+                  disabled={isProcessing}
+                >
+                  <Ionicons name="backspace-outline" size={26} color="#333" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.pillKey}
+                  activeOpacity={0.6}
+                  onPress={() => handleKeyPress("0")}
+                  disabled={isProcessing}
+                >
+                  <Text style={styles.pillKeyText}>0</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.pillKey, styles.payKey]}
+                  activeOpacity={0.8}
+                  onPress={handleSubmitPin}
+                  disabled={isProcessing}
+                >
+                  <Text style={styles.payKeyText}>Pay</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
           </View>
         )}
 
@@ -668,31 +700,75 @@ const UpiScreen = () => {
           </TouchableWithoutFeedback>
         </Modal>
 
-        {/* 5 Seconds Smooth Progress Modal */}
-        <Modal visible={isProcessing} transparent={true} animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={styles.processingCard}>
-              <ActivityIndicator
-                size="large"
-                color="#1C3383"
-                style={{ marginBottom: 15 }}
-              />
-              <Text style={styles.processingTitle}>Processing Payment...</Text>
-              <Text style={styles.processingSubtitle}>
-                Please wait while we securely process your transfer of ₹{amount}
-              </Text>
+        {/* Full-screen payment launch animation */}
+        <Modal
+          visible={isProcessing}
+          transparent={false}
+          animationType="fade"
+          statusBarTranslucent
+        >
+          <SafeAreaView style={styles.fullScreenProcessing}>
+            <StatusBar barStyle="light-content" backgroundColor="#0B1020" />
 
+            <View style={styles.processingHeader}>
+              <View style={styles.processingBrandMark}>
+                <Ionicons name="shield-checkmark" size={20} color="#7DE3C3" />
+              </View>
+              <View style={styles.processingBrandCopy}>
+                <Text style={styles.processingBrandName}>GLB PAY</Text>
+                <Text style={styles.processingBrandLabel}>SECURE TRANSFER</Text>
+              </View>
+              <View style={styles.processingLiveBadge}>
+                <View style={styles.processingLiveDot} />
+                <Text style={styles.processingLiveText}>LIVE</Text>
+              </View>
+            </View>
+
+            <View style={styles.launchScene}>
+              <View style={styles.launchTrail} />
+              <View style={styles.launchGlow} />
+              <Animated.View
+                style={[
+                  styles.rocketLaunch,
+                  { transform: [{ translateY: rocketTranslateY }] },
+                ]}
+              >
+                <Ionicons name="rocket" size={58} color="#FFFFFF" />
+                <View style={styles.rocketFlame}>
+                  <Ionicons name="flame" size={22} color="#FF9F43" />
+                </View>
+              </Animated.View>
+            </View>
+
+            <View style={styles.processingMessage}>
+              <Text style={styles.processingTitle}>Sending payment</Text>
+              <Text style={styles.processingAmount}>₹{amount}</Text>
+              <Text style={styles.processingRecipient}>to {merchantName}</Text>
+              <Text style={styles.processingSubtitle}>
+                Keep this screen open while we securely process your transfer.
+              </Text>
+            </View>
+
+            <View style={styles.progressSection}>
+              <View style={styles.progressLabels}>
+                <Text style={styles.progressLabel}>PAYMENT PROGRESS</Text>
+                <Text style={styles.progressPercent}>
+                  {Math.round(progress)}%
+                </Text>
+              </View>
               <View style={styles.progressBarTrack}>
                 <View
                   style={[styles.progressBarFill, { width: `${progress}%` }]}
                 />
               </View>
-
-              <Text style={styles.progressPercent}>
-                {Math.round(progress)}%
-              </Text>
+              <View style={styles.processingSecureNote}>
+                <Ionicons name="lock-closed" size={13} color="#7DE3C3" />
+                <Text style={styles.processingSecureText}>
+                  Your payment is protected
+                </Text>
+              </View>
             </View>
-          </View>
+          </SafeAreaView>
         </Modal>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -716,12 +792,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-start",
     paddingTop: height * 0.02,
-  },
-  upperContentCenter: {
-    justifyContent: "center",
-    flex: 1,
-    paddingTop: 0,
-    marginBottom: 10,
   },
   merchantCard: {
     alignItems: "center",
@@ -824,79 +894,133 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
 
-  pinSectionWrapper: {
-    width: "100%",
-    borderTopWidth: 1,
-    borderTopColor: "#EEE",
-    backgroundColor: "#FFF",
+  /* ---------- UPI PIN FULL SCREEN ---------- */
+  pinScreen: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "#EEF2F7",
+    zIndex: 50,
+    elevation: 50,
+    paddingTop: Platform.OS === "android" ? StatusBar.currentHeight || 24 : 0,
   },
-  pinBankDetailsHeader: {
-    paddingVertical: 10,
-    backgroundColor: "#F0F4FF",
-    alignItems: "center",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E2E2",
-  },
-  pinBankText: { fontSize: 13, fontWeight: "600", color: "#1C3383" },
-  pinBody: {
-    alignItems: "center",
-    paddingTop: height * 0.03,
-    paddingBottom: height * 0.02,
-  },
-  labelRow: { flexDirection: "row", alignItems: "center", marginBottom: 15 },
-  enterPinLabel: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#777",
-    letterSpacing: 0.5,
-  },
-  linesContainer: {
+  pinHeader: {
     flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 12,
+  },
+  upiLogoRow: { flexDirection: "row", alignItems: "center" },
+  upiLogoText: {
+    fontSize: 30,
+    fontWeight: "900",
+    fontStyle: "italic",
+    color: "#3D3D3D",
+    letterSpacing: 1,
+  },
+  upiLogoArrow: {
+    fontSize: 16,
+    color: "#F58220",
+    marginLeft: 2,
+    marginTop: 2,
+  },
+  upiLogoSub: {
+    fontSize: 6,
+    color: "#666",
+    letterSpacing: 0.3,
+    marginTop: -2,
+    marginBottom: 6,
+  },
+  pinBankName: { fontSize: 16, color: "#333", fontWeight: "500" },
+  closeBtn: { padding: 4, marginTop: 10 },
+
+  payBanner: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: "#FBE9CF",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    marginHorizontal: 12,
+    borderRadius: 4,
+  },
+  payBannerAmount: { fontSize: 20, fontWeight: "500", color: "#222" },
+  payBannerTo: {
+    fontSize: 15,
+    color: "#444",
+    marginTop: 2,
+    maxWidth: width * 0.55,
+  },
+  payBannerRight: { flexDirection: "row", alignItems: "center" },
+  payBannerArrow: { fontSize: 20, color: "#333", marginRight: 8 },
+  payBannerIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 6,
+    backgroundColor: "#2F80ED",
     justifyContent: "center",
     alignItems: "center",
-    width: "60%",
   },
-  lineWrapper: {
-    width: 35,
-    height: 40,
-    marginHorizontal: 8,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  emptyLineIndicator: {
-    width: "100%",
-    height: 2,
-    backgroundColor: "#999",
-    marginTop: 20,
-  },
-  pinCharText: { fontSize: 24, fontWeight: "700", color: "#000" },
-  keypadGrid: {
-    backgroundColor: "#FFFFFF",
-    borderTopWidth: 1,
-    borderTopColor: "#E2E2E2",
-  },
-  gridRow: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E2E2",
-  },
-  gridKey: {
+
+  pinCenter: {
     flex: 1,
-    height: height * 0.075,
-    minHeight: 58,
     justifyContent: "center",
     alignItems: "center",
-    borderRightWidth: 1,
-    borderRightColor: "#E2E2E2",
-    backgroundColor: "#FFFFFF",
   },
-  gridKeyText: { fontSize: 24, color: "#000", fontWeight: "400" },
-  submitKeyText: {
-    fontSize: 13,
+  enterPinTitle: {
+    fontSize: 18,
     fontWeight: "700",
-    color: "#000",
-    letterSpacing: 0.5,
+    color: "#222",
+    marginBottom: 22,
   },
+  circlesRow: { flexDirection: "row", alignItems: "center" },
+  pinCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1.5,
+    borderColor: "#555",
+    marginHorizontal: 13,
+    backgroundColor: "transparent",
+  },
+  pinCircleFilled: { backgroundColor: "#222", borderColor: "#222" },
+
+  warningRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingVertical: 12,
+  },
+  warningText: { fontSize: 14, color: "#555", marginLeft: 4 },
+
+  keypadContainer: {
+    backgroundColor: "#E6ECF4",
+    paddingHorizontal: 10,
+    paddingTop: 8,
+    paddingBottom: Platform.OS === "ios" ? 24 : 12,
+  },
+  keyRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  pillKey: {
+    flex: 1,
+    height: 62,
+    marginHorizontal: 6,
+    marginVertical: 5,
+    borderRadius: 31,
+    backgroundColor: "#F4F7FB",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  pillKeyText: { fontSize: 30, color: "#333", fontWeight: "300" },
+  backspaceKey: { backgroundColor: "#D3DCEB" },
+  payKey: { backgroundColor: "#0D3FBF" },
+  payKeyText: { fontSize: 20, color: "#FFF", fontWeight: "600" },
 
   modalOverlay: {
     flex: 1,
@@ -933,42 +1057,156 @@ const styles = StyleSheet.create({
   },
   accountBankName: { fontSize: 15, fontWeight: "600", color: "#333" },
   accountDetails: { fontSize: 12, color: "#666", marginTop: 2 },
-  processingOverlay: {
+  fullScreenProcessing: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    backgroundColor: "#0B1020",
+    paddingHorizontal: 26,
+    paddingBottom: Platform.OS === "ios" ? 20 : 14,
+  },
+  processingHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 18,
+  },
+  processingBrandMark: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: "#172A3C",
     justifyContent: "center",
     alignItems: "center",
   },
-  processingCard: {
-    backgroundColor: "#FFF",
-    width: width * 0.85,
-    padding: 25,
-    borderRadius: 16,
+  processingBrandCopy: { flex: 1, marginLeft: 12 },
+  processingBrandName: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+  },
+  processingBrandLabel: {
+    color: "#8493A8",
+    fontSize: 9,
+    fontWeight: "700",
+    letterSpacing: 1.4,
+    marginTop: 3,
+  },
+  processingLiveBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#29483F",
+    backgroundColor: "#122820",
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  processingLiveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#7DE3C3",
+    marginRight: 6,
+  },
+  processingLiveText: {
+    color: "#7DE3C3",
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 1,
+  },
+  launchScene: {
+    flex: 1,
+    minHeight: 230,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  launchTrail: {
+    position: "absolute",
+    top: 12,
+    bottom: 12,
+    width: 2,
+    backgroundColor: "#1D2B40",
+  },
+  launchGlow: {
+    position: "absolute",
+    bottom: 18,
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: "rgba(70, 139, 255, 0.14)",
+  },
+  rocketLaunch: {
+    position: "absolute",
+    bottom: 38,
     alignItems: "center",
   },
+  rocketFlame: { position: "absolute", bottom: -16 },
+  processingMessage: {
+    alignItems: "center",
+    marginBottom: 28,
+  },
   processingTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#1C3383",
-    marginBottom: 8,
+    fontSize: 23,
+    fontWeight: "800",
+    color: "#FFFFFF",
     textAlign: "center",
+  },
+  processingAmount: {
+    fontSize: 34,
+    fontWeight: "800",
+    color: "#7DE3C3",
+    marginTop: 10,
+  },
+  processingRecipient: {
+    color: "#C2CDDA",
+    fontSize: 15,
+    marginTop: 2,
   },
   processingSubtitle: {
     fontSize: 12,
-    color: "#666",
-    marginBottom: 20,
+    color: "#8493A8",
     textAlign: "center",
+    marginTop: 16,
+    lineHeight: 18,
+    maxWidth: width * 0.78,
+  },
+  progressSection: { marginBottom: 14 },
+  progressLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  progressLabel: {
+    color: "#8493A8",
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1.2,
   },
   progressBarTrack: {
     width: "100%",
-    height: 6,
-    backgroundColor: "#E2E2E2",
-    borderRadius: 3,
+    height: 8,
+    backgroundColor: "#263449",
+    borderRadius: 4,
     overflow: "hidden",
-    marginBottom: 8,
   },
-  progressBarFill: { height: "100%", backgroundColor: "#1C3383" },
-  progressPercent: { fontSize: 14, fontWeight: "700", color: "#1C3383" },
+  progressBarFill: {
+    height: "100%",
+    backgroundColor: "#7DE3C3",
+    borderRadius: 4,
+  },
+  progressPercent: { fontSize: 13, fontWeight: "700", color: "#7DE3C3" },
+  processingSecureNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 15,
+  },
+  processingSecureText: {
+    color: "#8493A8",
+    fontSize: 11,
+    marginLeft: 6,
+  },
 });
 
 export default UpiScreen;

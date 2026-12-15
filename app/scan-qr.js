@@ -198,89 +198,89 @@ const ScanNow = () => {
                     onGestureEvent={onPinchEvent}
                     onHandlerStateChange={onPinchStateChange}
                 >
-                    <View style={StyleSheet.absoluteFillObject}>
+                    <View style={styles.screen}>
                         <CameraView
                             ref={cameraRef}
-                            style={StyleSheet.absoluteFillObject}
+                            style={styles.cameraPreview}
                             facing="back"
                             onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
                             enableTorch={flashOn}
                             zoom={zoom}
                         />
-                    </View>
-                </PinchGestureHandler>
 
-                {/* Overlay */}
-                <View style={styles.overlay}>
-                    {/* Scan Frame */}
-                    <View style={styles.scanContainer}>
-                        <View style={styles.scanFrame}>
-                            <View style={[styles.corner, styles.cornerTL]} />
-                            <View style={[styles.corner, styles.cornerTR]} />
-                            <View style={[styles.corner, styles.cornerBL]} />
-                            <View style={[styles.corner, styles.cornerBR]} />
-                            <Animated.View
-                                style={[
-                                    styles.scanLine,
-                                    { transform: [{ translateY: scanLineTranslate }] }
-                                ]}
-                            >
-                                <View style={styles.scanLineGradient} />
-                            </Animated.View>
+                    {/* Overlay */}
+                    <View style={styles.overlay}>
+                        {/* Scan Frame */}
+                        <View style={styles.scanContainer}>
+                            <View style={styles.scanFrame}>
+                                <View style={[styles.corner, styles.cornerTL]} />
+                                <View style={[styles.corner, styles.cornerTR]} />
+                                <View style={[styles.corner, styles.cornerBL]} />
+                                <View style={[styles.corner, styles.cornerBR]} />
+                                <Animated.View
+                                    style={[
+                                        styles.scanLine,
+                                        { transform: [{ translateY: scanLineTranslate }] }
+                                    ]}
+                                >
+                                    <View style={styles.scanLineGradient} />
+                                </Animated.View>
+                            </View>
+                            <Text style={styles.instruction}>Place QR code inside frame</Text>
+                            <Text style={styles.zoomInstruction}>Pinch to zoom</Text>
                         </View>
-                        <Text style={styles.instruction}>Place QR code inside frame</Text>
-                        <Text style={styles.zoomInstruction}>Pinch to zoom</Text>
-                    </View>
 
-                    {/* Bottom Controls */}
-                    <View style={styles.bottomControls}>
-                        {/* Close Button */}
-                        <TouchableOpacity style={styles.controlBtn} onPress={() => router.back()}>
-                            <View style={styles.controlIconBg}>
-                                <Ionicons name="close" size={28} color="#fff" />
-                            </View>
-                            <Text style={styles.controlLabel}>Close</Text>
-                        </TouchableOpacity>
-
-                        {/* Flash Button */}
-                        <TouchableOpacity style={styles.controlBtn} onPress={toggleFlash}>
-                            <View style={[styles.controlIconBg, flashOn && styles.flashActive]}>
-                                <Ionicons name={flashOn ? "flash" : "flash-outline"} size={28} color="#fff" />
-                            </View>
-                            <Text style={styles.controlLabel}>{flashOn ? 'Flash ON' : 'Flash OFF'}</Text>
-                        </TouchableOpacity>
-
-                        {/* Gallery Button */}
-                        <TouchableOpacity style={styles.controlBtn} onPress={openGallery} disabled={isProcessing}>
-                            <View style={[styles.controlIconBg, isProcessing && styles.processingBtn]}>
-                                {isProcessing ? (
-                                    <ActivityIndicator size="small" color="#fff" />
-                                ) : (
-                                    <Ionicons name="images-outline" size={28} color="#fff" />
-                                )}
-                            </View>
-                            <Text style={styles.controlLabel}>
-                                {isProcessing ? 'Processing...' : 'Gallery'}
-                            </Text>
-                        </TouchableOpacity>
-
-                        {/* My QR Button */}
-                        <TouchableOpacity style={styles.controlBtn} onPress={() => router.push('/qr')}>
-                            <View style={styles.controlIconBg}>
-                                <Ionicons name="qr-code-outline" size={28} color="#fff" />
-                            </View>
-                            <Text style={styles.controlLabel}>My QR</Text>
-                        </TouchableOpacity>
-
-                        {/* Rescan Button */}
-                        {scanned && (
-                            <TouchableOpacity style={styles.rescanBtn} onPress={() => setScanned(false)}>
-                                <Ionicons name="refresh-outline" size={24} color="#fff" />
-                                <Text style={styles.rescanText}>Scan Again</Text>
+                        {/* Bottom Controls */}
+                        <View style={styles.bottomControls}>
+                            {/* Close Button */}
+                            <TouchableOpacity style={styles.controlBtn} onPress={() => router.back()}>
+                                <View style={styles.controlIconBg}>
+                                    <Ionicons name="close" size={28} color="#fff" />
+                                </View>
+                                <Text style={styles.controlLabel}>Close</Text>
                             </TouchableOpacity>
-                        )}
+
+                            {/* Flash Button */}
+                            <TouchableOpacity style={styles.controlBtn} onPress={toggleFlash}>
+                                <View style={[styles.controlIconBg, flashOn && styles.flashActive]}>
+                                    <Ionicons name={flashOn ? "flash" : "flash-outline"} size={28} color="#fff" />
+                                </View>
+                                <Text style={styles.controlLabel}>{flashOn ? 'Flash ON' : 'Flash OFF'}</Text>
+                            </TouchableOpacity>
+
+                            {/* Gallery Button */}
+                            <TouchableOpacity style={styles.controlBtn} onPress={openGallery} disabled={isProcessing}>
+                                <View style={[styles.controlIconBg, isProcessing && styles.processingBtn]}>
+                                    {isProcessing ? (
+                                        <ActivityIndicator size="small" color="#fff" />
+                                    ) : (
+                                        <Ionicons name="images-outline" size={28} color="#fff" />
+                                    )}
+                                </View>
+                                <Text style={styles.controlLabel}>
+                                    {isProcessing ? 'Processing...' : 'Gallery'}
+                                </Text>
+                            </TouchableOpacity>
+
+                            {/* My QR Button */}
+                            <TouchableOpacity style={styles.controlBtn} onPress={() => router.push('/qr')}>
+                                <View style={styles.controlIconBg}>
+                                    <Ionicons name="qr-code-outline" size={28} color="#fff" />
+                                </View>
+                                <Text style={styles.controlLabel}>My QR</Text>
+                            </TouchableOpacity>
+
+                            {/* Rescan Button */}
+                            {scanned && (
+                                <TouchableOpacity style={styles.rescanBtn} onPress={() => setScanned(false)}>
+                                    <Ionicons name="refresh-outline" size={24} color="#fff" />
+                                    <Text style={styles.rescanText}>Scan Again</Text>
+                                </TouchableOpacity>
+                            )}
+                        </View>
                     </View>
                 </View>
+                </PinchGestureHandler>
             </SafeAreaView>
         </GestureHandlerRootView>
     );
@@ -290,6 +290,14 @@ const styles = StyleSheet.create({
     container: { 
         flex: 1, 
         backgroundColor: '#000' 
+    },
+
+    screen: {
+        flex: 1
+    },
+
+    cameraPreview: {
+        flex: 1
     },
     
     centerContainer: { 
@@ -351,6 +359,11 @@ const styles = StyleSheet.create({
     },
     
     overlay: { 
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
         flex: 1, 
         justifyContent: 'center',
         alignItems: 'center'
