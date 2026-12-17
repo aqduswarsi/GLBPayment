@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 
 const BankTransfer = () => {
     const router = useRouter();
+    const [internal, setInternal] = useState(false);
     const [accountNumber, setAccountNumber] = useState('');
     const [reEnterAccount, setReEnterAccount] = useState('');
     const [ifscCode, setIfscCode] = useState('');
@@ -80,16 +81,8 @@ const BankTransfer = () => {
             Alert.alert('Error', 'Account numbers do not match');
             return;
         }
-        if (!ifscCode) {
-            Alert.alert('Error', 'Please enter IFSC code');
-            return;
-        }
-        if (ifscCode.length < 11) {
-            Alert.alert('Error', 'Please enter valid IFSC code');
-            return;
-        }
-        if (!isValidIFSC) {
-            Alert.alert('Error', 'Please enter a valid IFSC code');
+        if (!internal) {
+            Alert.alert('External payments unavailable', 'Only GLB Pay accounts can receive transfers right now.');
             return;
         }
         if (!receiverName) {
@@ -99,7 +92,7 @@ const BankTransfer = () => {
 
         Alert.alert(
             'Confirm Transfer',
-            `Account: ${accountNumber}\nIFSC: ${ifscCode}\nBranch: ${branchName || 'N/A'}\nName: ${receiverName}`,
+            `Account: ${accountNumber}\nBank: GLB Pay\nName: ${receiverName}`,
             [
                 { text: 'Cancel', style: 'cancel' },
                 {
@@ -111,7 +104,7 @@ const BankTransfer = () => {
                                 flowType: 'bank',
                                 upiData: accountNumber, // Account number mapping if upiData fallback needed
                                 accountNumber: accountNumber,
-                                ifscCode: ifscCode,
+                                destination: 'glb',
                                 branchName: branchName || 'N/A',
                                 receiverName: receiverName.trim()
                             }
@@ -149,6 +142,13 @@ const BankTransfer = () => {
                 <View style={styles.section}>
                     <Text style={styles.sectionTitle}>Receiver's bank details</Text>
 
+                    <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: internal }}
+                        onPress={() => setInternal(!internal)}
+                        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+                        <Ionicons name={internal ? 'checkbox' : 'square-outline'} size={24} color={colors.primary} />
+                        <Text style={{ color: colors.primary, fontWeight: '700' }}>Recipient has a GLB Pay savings account</Text>
+                    </TouchableOpacity>
+                    {!internal && <Text style={styles.errorText}>External transfers are currently unavailable.</Text>}
                     {/* Account Number */}
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>Bank account number</Text>
@@ -163,7 +163,7 @@ const BankTransfer = () => {
                         />
                     </View>
 
-                    {/* IFSC Code */}
+                    {!internal && <>
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>IFSC code</Text>
                         <View style={styles.ifscContainer}>
@@ -203,6 +203,7 @@ const BankTransfer = () => {
                         </View>
                     )}
 
+                    </>}
                     {/* Re-enter Account Number */}
                     <View style={styles.inputGroup}>
                         <Text style={styles.label}>Re-enter bank account number</Text>

@@ -1,3 +1,7 @@
+import { money } from '../utils/balance';
+import PaymentBalance from '../components/PaymentBalance';
+import { paymentRequest, validAmount, prepareReceipt } from '../services/payment';
+import { colors } from '../constants/theme';
 import React, { useState, useEffect, useRef } from "react";
 import {
   View,
@@ -27,14 +31,24 @@ const { width, height } = Dimensions.get("window");
 
 const UpiScreen = () => {
   const router = useRouter();
-  const { upiData, flowType } = useLocalSearchParams();
+  const params = useLocalSearchParams();
+  const { flowType } = params;
+  const request = paymentRequest(params);
+  const external = !request.error && !request.internal && flowType !== "bank";
+  const [paymentId, setPaymentId] = useState(null);
+  const [limit, setLimit] = useState(null);
+  const [localDebit, setLocalDebit] = useState(false);
+  const receiverUpiId = request.recipient || "";
+  const merchantName = request.name || "Payment";
+  const [enabled, setEnabled] = useState(false);
+  const submitting = useRef(false);
 
   // States for Payment
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(request.amount || "");
   const [pin, setPin] = useState("");
   const [isPinActive, setIsPinActive] = useState(false);
   const pinLength = 4;
-  const [merchantName, setMerchantName] = useState("Verified Merchant");
+
 
   // API & Account States
   const [accounts, setAccounts] = useState([]);
@@ -42,9 +56,8 @@ const UpiScreen = () => {
   const [loading, setLoading] = useState(true);
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
-  // UPI / Bank Specific States
-  const [senderUpiId, setSenderUpiId] = useState("");
-  const [receiverUpiId, setReceiverUpiId] = useState("");
+  const senderUpiId = selectedAccount?.upiIds?.[0] || "";
+  const opening = money(selectedAccount?.initital_d);
 
   // Full-screen payment progress animation
   const [isProcessing, setIsProcessing] = useState(false);
@@ -65,69 +78,18 @@ const UpiScreen = () => {
     }
   };
 
-  // 1. Extract Details from QR / upiData
   useEffect(() => {
-    if (upiData) {
-      const rawData = upiData.toString().trim();
-
-      if (rawData.toLowerCase().startsWith("upi://")) {
-        const nameMatch = rawData.match(/[?&]pn=([^&]+)/);
-        setMerchantName(
-          nameMatch ? decodeURIComponent(nameMatch[1]) : "Verified Merchant",
-        );
-
-        const paMatch = rawData.match(/[?&]pa=([^&]+)/);
-        if (paMatch) {
-          setReceiverUpiId(decodeURIComponent(paMatch[1]));
-        }
-      } else if (rawData.includes("@")) {
-        setReceiverUpiId(rawData);
-        const handlePrefix = rawData.split("@")[0];
-        setMerchantName(
-          handlePrefix
-            ? handlePrefix.replace(/[._-]/g, " ").toUpperCase()
-            : "UPI User",
-        );
-      } else {
-        setReceiverUpiId(rawData);
-        setMerchantName(rawData.toUpperCase() || "UPI User");
-      }
-    }
-  }, [upiData, flowType]);
+    setAmount(request.amount || "");
+  }, [request.amount, receiverUpiId]);
 
   // 2. Fetch Active Accounts on Mount
   useEffect(() => {
-    fetchActiveAccounts();
+    if (request.internal || external) fetchActiveAccounts();
+    else setLoading(false);
     return () => {
       stopProgressTimer();
     };
-  }, []);
-
-  // Fetch Sender's UPI ID when Account changes (if UPI flow)
-  useEffect(() => {
-    if (selectedAccount && flowType === "upi") {
-      fetchSenderUpiDetails(selectedAccount.saving_number);
-    }
-  }, [selectedAccount, flowType]);
-
-  const fetchSenderUpiDetails = async (accountNumber) => {
-    try {
-      const token = await SecureStore.getItemAsync("user_token");
-      const response = await fetch(
-        `https://glbpay-master.onrender.com/api/app/get-primary-upi/${accountNumber}`,
-        {
-          method: "GET",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      const result = await response.json();
-      if (result && result.upiId) {
-        setSenderUpiId(result.upiId);
-      }
-    } catch (error) {
-      console.error("Error fetching sender UPI details:", error);
-    }
-  };
+  }, [request.internal, external]);
 
   const fetchActiveAccounts = async () => {
     try {
@@ -143,6 +105,9 @@ const UpiScreen = () => {
       const result = await response.json();
 
       if (result && result.data && result.data.length > 0) {
+        setEnabled(result.glbTransfers === true);
+        setLocalDebit(result.localDebit === true);
+        setPaymentId(result.externalTransfers === true || result.localDebit === true ? result.paymentId : null);
         setAccounts(result.data);
         setSelectedAccount(result.data[0]);
       } else {
@@ -186,24 +151,20 @@ const UpiScreen = () => {
   };
 
   const handlePayWithUpiClick = () => {
+    if (external && !paymentId) return Alert.alert("Refresh payment details", "Reopen this screen to load a GLB payment reference.");
     if (!selectedAccount || isProcessing) {
       return;
     }
 
-    const parsedAmount = parseFloat(amount);
-    if (!amount || isNaN(parsedAmount)) {
-      Alert.alert("Error", "Please Enter a valid number");
-      return;
-    }
-    if (parsedAmount < 1) {
-      Alert.alert("Limit Error", "Minimum 1 INR is required");
-      return;
-    }
-    if (parsedAmount > 200000) {
-      Alert.alert("Limit Error", "Maximum transfer limit is 200000");
-      return;
+    if (request.error) return Alert.alert("Payment unavailable", request.error);
+    if (!request.internal && !external) return Alert.alert("External payments unavailable", "No money was sent.");
+    if (!enabled) return Alert.alert("Payments unavailable", "The server cannot confirm recipient credits yet.");
+    if (flowType !== "bank" && !senderUpiId) return Alert.alert("Select an account with an active UPI ID.");
+    if (!validAmount(amount)) {
+      return Alert.alert("Invalid amount", "Enter ₹1 to ₹2,00,000 with up to two decimal places.");
     }
 
+    if (limit !== null && Number(amount) > limit) return Alert.alert("Insufficient balance");
     Keyboard.dismiss();
     setIsPinActive(true);
   };
@@ -260,13 +221,48 @@ const UpiScreen = () => {
     }
   };
 
+  const showReceipt = (transactionId) => {
+    setPin("");
+    setAmount("");
+    if (!(external && localDebit)) playSuccessSound();
+    router.replace({ pathname: "/payment-success", params: { transactionId } });
+  };
+
+  const pendingPayment = (id, token, details) => {
+    const check = async () => {
+      try {
+        const response = await fetch(
+          `https://glbpay-master.onrender.com/api/app/upi-transfer/${id}`,
+          { headers: { Authorization: `Bearer ${token}` } },
+        );
+        const result = await response.json();
+        if (prepareReceipt(response.status, result.transaction, details, merchantName)) {
+          return showReceipt(result.transaction.transactionId);
+        }
+        if (response.status === 422) {
+          submitting.current = false;
+          fetchActiveAccounts();
+          return Alert.alert("Payment failed", result.msg);
+        }
+      } catch {
+        // A failed status lookup does not imply a failed payout.
+      }
+      pendingPayment(id, token, details);
+    };
+    Alert.alert("Payment pending", "Funds reserved. Do not pay again.\nReference " + id, [
+      { text: "Check status", onPress: check },
+      { text: "View history", onPress: () => router.replace("/money") },
+    ], { cancelable: false });
+  };
+
   const handleSubmitPin = async () => {
     if (pin.length !== pinLength) {
       Alert.alert("Required", `Please enter your ${pinLength}-digit UPI PIN`);
       return;
     }
 
-    if (!selectedAccount || isProcessing) return;
+    if (!selectedAccount || isProcessing || submitting.current) return;
+    submitting.current = true;
 
     setIsProcessing(true);
     setIsPinActive(false);
@@ -274,7 +270,6 @@ const UpiScreen = () => {
     const currentAmountValue = amount;
     const currentReceiverId = receiverUpiId;
     const currentSenderId = senderUpiId;
-    const currentMerchantName = merchantName;
 
     try {
       const token = await SecureStore.getItemAsync("user_token");
@@ -291,16 +286,18 @@ const UpiScreen = () => {
           // Payload body based on flowType
           const requestBody = isBankFlow
             ? {
+                destination: params.destination,
                 senderAccountNumber: selectedAccount.saving_number,
                 receiverAccountNumber: currentReceiverId,
-                amount: parseFloat(currentAmountValue),
+                amount: Number(currentAmountValue),
                 upiPin: pin,
                 note: "GLB Pay Transfer",
               }
             : {
+                ...(external && { paymentId, ...(localDebit && { localDebit: true }) }),
                 senderUpiId: currentSenderId,
                 receiverUpiId: currentReceiverId,
-                amount: parseFloat(currentAmountValue),
+                amount: Number(currentAmountValue),
                 upiPin: pin,
                 note: "GLB Pay Transfer",
               };
@@ -316,34 +313,29 @@ const UpiScreen = () => {
 
           const result = await response.json();
 
-          const isSuccess =
-            response.ok ||
-            result.msg === "UPI transfer completed successfully !" ||
-            result.msg === "Bank transfer completed successfully !";
-
-          if (isSuccess) {
-            setPin("");
-            setAmount("");
-
-            playSuccessSound();
-
-            router.replace({
-              pathname: "/payment-success",
-              params: {
-                amount: currentAmountValue,
-                merchantName: currentMerchantName,
-                receiverUpiId: currentReceiverId,
-                senderUpiId: currentSenderId,
-                senderBankName: "GLB Pay Savings Account",
-                receiverBankName: currentMerchantName.includes("@")
-                  ? "Receiver Bank Account"
-                  : `${currentMerchantName}'s Bank`,
-              },
-            });
+          const transaction = result?.transaction;
+          if (prepareReceipt(response.status, transaction, requestBody, merchantName)) {
+            showReceipt(transaction.transactionId);
           } else {
             stopProgressTimer();
             setIsProcessing(false);
             setProgress(0);
+            if (external && response.status === 202 && paymentId === result.paymentId) {
+              return pendingPayment(paymentId, token, {
+                paymentId, senderUpiId: currentSenderId, receiverUpiId: currentReceiverId,
+                amount: Number(currentAmountValue),
+              });
+            }
+            if (response.status === 422 && external) {
+              fetchActiveAccounts();
+            }
+            if (response.status < 400 || response.status >= 500) {
+              Alert.alert("Payment not confirmed", "Check transaction history before retrying.", [
+                { text: "View history", onPress: () => router.replace("/money") }
+              ], { cancelable: false });
+              return;
+            }
+            submitting.current = false;
             if (response.status === 401) setIsPinActive(true);
             Alert.alert(
               "Payment Failed",
@@ -354,13 +346,16 @@ const UpiScreen = () => {
           stopProgressTimer();
           setIsProcessing(false);
           setProgress(0);
-          Alert.alert("Error", "API request failed!");
+          Alert.alert("Payment not confirmed", "Check transaction history before retrying.", [
+            { text: "View history", onPress: () => router.replace("/money") }
+          ], { cancelable: false });
         }
       });
     } catch (error) {
       stopProgressTimer();
       setIsProcessing(false);
       setProgress(0);
+      submitting.current = false;
       Alert.alert(
         "Verification Error",
         "Unable to verify UPI PIN right now. Try again.",
@@ -439,6 +434,12 @@ const UpiScreen = () => {
               </Text>
             </View>
 
+            <Text style={styles.summary}>
+              {request.amount ? 'Requested amount ₹' + Number(request.amount).toFixed(2) : 'Enter payment amount'}
+            </Text>
+            {!request.internal && !external && (
+              <Text style={styles.problem}>{request.error || "External payments are unavailable. No money will be sent."}</Text>
+            )}
             {/* Amount Input */}
             <View style={styles.inputSection}>
               <Text style={styles.currencySymbol}>₹</Text>
@@ -446,19 +447,19 @@ const UpiScreen = () => {
                 style={styles.amountInput}
                 placeholder="0"
                 placeholderTextColor="#BBB"
-                keyboardType="numeric"
+                keyboardType="decimal-pad"
                 value={amount}
                 onChangeText={(text) => {
                   setAmount(text);
                 }}
-                editable={!isPinActive && !isProcessing}
-                autoFocus={true}
+                editable={!isPinActive && !isProcessing && !(external && request.amount)}
+                autoFocus={!request.amount && (request.internal || external)}
                 maxLength={9}
               />
             </View>
 
             {/* Bank Account Selector */}
-            <View style={styles.dropdownWrapper}>
+            {(request.internal || external) && <View style={styles.dropdownWrapper}>
               <Text style={styles.dropdownLabel}>Debited From:</Text>
               <TouchableOpacity
                 style={[
@@ -476,7 +477,7 @@ const UpiScreen = () => {
                 />
                 <Text style={styles.dropdownButtonText}>
                   {selectedAccount
-                    ? `GLB Pay (${getLastFourDigits(selectedAccount.saving_number)})`
+                    ? `${external ? "Account" : "GLB Pay"} (${getLastFourDigits(selectedAccount.saving_number)})`
                     : "Select Bank Account"}
                 </Text>
                 <Ionicons
@@ -486,26 +487,37 @@ const UpiScreen = () => {
                   style={{ marginLeft: "auto" }}
                 />
               </TouchableOpacity>
+              <Text style={styles.summary}>
+                Account opening deposit {loading ? "…" : selectedAccount ? "₹" + opening.toFixed(2) : "unavailable"}
+              </Text>
+              {selectedAccount && enabled && !isProcessing && !isPinActive && (
+                <PaymentBalance onLimit={setLimit} amount={validAmount(amount) ? Number(amount) : null} key={selectedAccount.saving_number} accountNumber={selectedAccount.saving_number} />
+              )}
               {senderUpiId ? (
                 <Text style={styles.senderUpiText}>UPI ID: {senderUpiId}</Text>
               ) : null}
-            </View>
+            </View>}
           </View>
         </ScrollView>
 
         {/* Primary Bottom Action Button */}
         <View style={styles.bottomButtonContainer}>
+          {external && localDebit && (
+            <Text style={[styles.summary, { marginBottom: 12 }]}>
+              Only your account will be debited. The recipient won’t receive funds.
+            </Text>
+          )}
           <TouchableOpacity
             style={[
               styles.payWithUpiBtn,
               isProcessing && { opacity: 0.6, backgroundColor: "#555" },
             ]}
             onPress={handlePayWithUpiClick}
-            disabled={isProcessing}
+            disabled={loading || isProcessing || (!request.internal && !external)}
           >
             <View style={styles.btnContentRow}>
               <Text style={styles.payWithUpiText}>
-                {isProcessing ? "Processing..." : "Pay with UPI"}
+                {loading ? "Loading…" : !request.internal && !external ? "Payment unavailable" : isProcessing ? "Processing..." : external && localDebit ? "Enter PIN to debit account" : flowType === "bank" ? "Transfer to GLB Pay" : "Pay with UPI"}
               </Text>
               <View style={styles.checkIconCircle}>
                 <Ionicons
@@ -648,7 +660,7 @@ const UpiScreen = () => {
                       key={index}
                       style={[
                         styles.accountItem,
-                        selectedAccount?.id === item.id &&
+                        selectedAccount?.saving_number === item.saving_number &&
                           styles.selectedAccountItem,
                       ]}
                       onPress={() => {
@@ -667,7 +679,7 @@ const UpiScreen = () => {
                           A/C: ******{getLastFourDigits(item.saving_number)}
                         </Text>
                       </View>
-                      {selectedAccount?.id === item.id && (
+                      {selectedAccount?.saving_number === item.saving_number && (
                         <Ionicons
                           name="checkmark-circle"
                           size={22}
@@ -724,7 +736,7 @@ const UpiScreen = () => {
             </View>
 
             <View style={styles.processingMessage}>
-              <Text style={styles.processingTitle}>Sending payment</Text>
+              <Text style={styles.processingTitle}>{external && localDebit ? "Recording debit" : "Sending payment"}</Text>
               <Text style={styles.processingAmount}>₹{amount}</Text>
               <Text style={styles.processingRecipient}>to {merchantName}</Text>
               <Text style={styles.processingSubtitle}>
@@ -761,6 +773,8 @@ const UpiScreen = () => {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FFF" },
   scrollContainer: { flexGrow: 1 },
+  summary: { color: colors.deep, fontWeight: "700", fontSize: 16, marginTop: 12, textAlign: "center" },
+  problem: { color: colors.danger, textAlign: "center", marginTop: 8 },
   amountHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -772,7 +786,7 @@ const styles = StyleSheet.create({
   backClick: { padding: 4 },
   amountHeaderTitle: { fontSize: 18, fontWeight: "600", color: "#333" },
   upperContentContainer: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: "flex-start",
     paddingTop: height * 0.02,
   },

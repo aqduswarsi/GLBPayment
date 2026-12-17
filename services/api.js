@@ -1,3 +1,4 @@
+import { sampleCard, sampleNumber } from '../data/cards';
 import { rates, holdings, stocks, funds } from '../data/invest';
 import { groups, extras, circles, operators, plans, providers, sampleBill, unavailable } from '../data/services';
 
@@ -127,4 +128,42 @@ export async function getFunds() {
 // TODO GET /invest/funds/:symbol
 export async function getFund(symbol) {
   return funds.find(item => item.symbol === symbol);
+}
+
+// In-memory demo catalogue, scoped to the mounted Money screen.
+let catalogue = [];
+
+// TODO GET /cards
+export function getCards(accounts, holder) {
+  if (accounts) {
+    catalogue = accounts.map((account, index) =>
+      sampleCard(index, String(account.saving_number || 'XXXX').slice(-4), holder)
+    );
+  }
+  return catalogue;
+}
+
+// TODO GET /cards/:id
+export function getCardDetails(cardId) {
+  return getCards().find(card => card.id === cardId);
+}
+
+// TODO POST /cards/:id/reveal
+export function revealCard(cardId, pin) {
+  return sampleNumber(getCardDetails(cardId), pin);
+}
+
+// TODO PATCH /cards/:id/status
+export function setCardStatus(cardId, status) {
+  return { ...getCardDetails(cardId), status };
+}
+
+// TODO PATCH /cards/:id/limits
+export function setCardLimits(cardId, limits) {
+  return { ...getCardDetails(cardId), limits };
+}
+
+// TODO PATCH /cards/:id/controls
+export function setCardControls(cardId, controls) {
+  return { ...getCardDetails(cardId), controls };
 }

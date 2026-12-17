@@ -1,3 +1,4 @@
+import { getReceipt, clearReceipt } from '../services/payment';
 import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useEffect, useRef } from 'react';
 import {
@@ -11,7 +12,7 @@ import {
     ScrollView,
     Animated
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
@@ -22,19 +23,12 @@ const PaymentSuccessScreen = () => {
     // 🌟 BLINKING & PULSE ANIMATION VALUE
     const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
-    const {
-        amount = '0.00',
-        merchantName = 'Verified Merchant',
-        receiverUpiId = '',
-        senderUpiId = '',
-        senderBankName = 'GLB Pay Savings Account',
-        receiverBankName = 'Receiver Bank Account',
-        transactionId = `GLB${Math.floor(1000000000 + Math.random() * 9000000000)}`
-    } = useLocalSearchParams();
+    const { transactionId } = useLocalSearchParams();
+    const receipt = React.useMemo(() => getReceipt(transactionId), [transactionId]);
 
     // 🌟 ANIMATION TRIGGER: Screen par aate hi continuous loop chalega
     useEffect(() => {
-        Animated.loop(
+        const pulse = Animated.loop(
             Animated.sequence([
                 Animated.timing(scaleAnim, {
                     toValue: 1.1,
@@ -47,15 +41,30 @@ const PaymentSuccessScreen = () => {
                     useNativeDriver: true,
                 })
             ])
-        ).start();
-    }, []);
+        );
+        pulse.start();
+        return () => pulse.stop();
+    }, [scaleAnim]);
 
-    const getCurrentDateTime = () => {
-        const date = new Date();
+    useEffect(() => {
+        return () => clearReceipt(transactionId);
+    }, [transactionId]);
+
+    if (!receipt) return <Redirect href="/money" />;
+    const { amount, merchantName, receiverUpiId, senderUpiId, timestamp } = receipt;
+
+    const getPaymentDateTime = () => {
+        const date = new Date(timestamp);
         const options = { day: 'numeric', month: 'short', year: 'numeric' };
         const timeOptions = { hour: '2-digit', minute: '2-digit', hour12: true };
         return `${date.toLocaleDateString('en-IN', options)}, ${date.toLocaleTimeString('en-IN', timeOptions)}`;
     };
+
+    const debitOnly = receipt.localDebit;
+    const upiReceipt = debitOnly || Boolean(receipt.externalReference);
+    const formatRupees = value => value.toLocaleString('en-IN', {
+        minimumFractionDigits: 2, maximumFractionDigits: 2,
+    });
 
     return (
         <SafeAreaView style={styles.container}>
@@ -66,13 +75,16 @@ const PaymentSuccessScreen = () => {
 
                     {/* Yahan par pulse animation lagayi hai green ring par */}
                     <Animated.View style={[styles.iconOutlineRing, { transform: [{ scale: scaleAnim }] }]}>
-                        <View style={styles.iconInnerCircle}>
-                            <Ionicons name="checkmark-done" size={48} color={colors.white} />
+                        <View style={[styles.iconInnerCircle, debitOnly && styles.debitIcon]}>
+                            <Ionicons name={debitOnly ? 'wallet-outline' : 'checkmark-done'} size={48} color={colors.white} />
                         </View>
                     </Animated.View>
 
-                    <Text style={styles.successHeadingText}>Payment Successful</Text>
-                    <Text style={styles.dateTimeText}>{getCurrentDateTime()}</Text>
+                    <Text style={styles.successHeadingText}>
+                        {debitOnly ? 'Account debited' : upiReceipt ? 'Payment Successful' : 'Payment Success'}
+                    </Text>
+                    {debitOnly && <Text style={styles.debitNote}>Debit only · Recipient unpaid</Text>}
+                    <Text style={styles.dateTimeText}>{getPaymentDateTime()}</Text>
 
                     <View style={styles.amountContainer}>
                         <Text style={styles.currencyLabel}>₹</Text>
@@ -82,6 +94,26 @@ const PaymentSuccessScreen = () => {
                     </View>
                 </View>
 
+                {upiReceipt ? (
+                    <View style={[styles.flowCardWrapper, { width: "92%" }]}>
+                        <Text style={styles.flatLabel}>{debitOnly ? 'Scanned UPI ID' : 'Paid to'}</Text>
+                        {receipt.qrName ? <Text numberOfLines={2} style={styles.party}>{receipt.qrName}</Text> : null}
+                        <Text selectable style={receipt.qrName ? styles.flowSubText : styles.party}>{receiverUpiId}</Text>
+                        <View style={styles.receiptRule} />
+                        <Text style={styles.flatLabel}>Debited from</Text>
+                        <Text selectable style={styles.party}>{senderUpiId}</Text>
+                        {Number.isFinite(receipt.remainingBalance) && (
+                            <>
+                                <View style={styles.receiptRule} />
+                                <View style={styles.balanceRow}>
+                                    <Text style={styles.flatLabel}>Remaining balance</Text>
+                                    <Text style={styles.flatValue}>₹{formatRupees(receipt.remainingBalance)}</Text>
+                                </View>
+                            </>
+                        )}
+                    </View>
+                ) : (
+                    <>
                 {/* --- 💸 VISUAL FLOW: DEBIT TO CREDIT TIMELINE --- */}
                 <View style={styles.flowCardWrapper}>
                     <Text style={styles.sectionTitle}>Money Movement</Text>
@@ -97,7 +129,7 @@ const PaymentSuccessScreen = () => {
                         </View>
                         <View style={styles.flowContentBlock}>
                             <Text style={styles.flowLabelTextText}>DEBITED FROM</Text>
-                            <Text style={styles.flowAccountTitle}>{senderBankName}</Text>
+                            <Text style={styles.flowAccountTitle}>GLB Pay Savings Account</Text>
                             <Text style={styles.flowSubText}>{senderUpiId || 'GLB Pay Internal Source'}</Text>
                         </View>
                         <Text style={styles.debitAmountText}>-₹{parseFloat(amount).toFixed(2)}</Text>
@@ -114,7 +146,7 @@ const PaymentSuccessScreen = () => {
                         <View style={styles.flowContentBlock}>
                             <Text style={styles.flowLabelTextText}>PROCESSED SECURELY</Text>
                             <Text style={styles.flowAccountTitle}>GLB Pay Secure Gateway</Text>
-                            <Text style={styles.flowSubText}>Encrypted Bank Node Settlement</Text>
+                            <Text style={styles.flowSubText}>{receipt.externalReference ? 'UPI reference ' + receipt.externalReference : 'Debit and credit recorded'}</Text>
                         </View>
                     </View>
 
@@ -128,7 +160,7 @@ const PaymentSuccessScreen = () => {
                         <View style={styles.flowContentBlock}>
                             <Text style={styles.flowLabelTextText}>CREDITED TO</Text>
                             <Text style={styles.flowAccountTitle}>{merchantName}</Text>
-                            <Text style={styles.flowSubText}>{receiverUpiId || receiverBankName}</Text>
+                            <Text style={styles.flowSubText}>{receiverUpiId}</Text>
                         </View>
                         <Text style={styles.creditAmountText}>+₹{parseFloat(amount).toFixed(2)}</Text>
                     </View>
@@ -152,9 +184,11 @@ const PaymentSuccessScreen = () => {
                 {/* --- BRAND FOOTER --- */}
                 <View style={styles.secureBrandingWrapper}>
                     <Ionicons name="shield-checkmark" size={16} color={colors.muted} />
-                    <Text style={styles.secureBrandingText}>100% Encrypted Payment via GLB Pay</Text>
+                    <Text style={styles.secureBrandingText}>GLB Pay transfer</Text>
                 </View>
 
+                    </>
+                )}
             </ScrollView>
 
             {/* ACTION FOOTER BUTTON */}
@@ -173,6 +207,12 @@ const PaymentSuccessScreen = () => {
 const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.paper },
     scrollContainer: { paddingBottom: 130, alignItems: 'center' },
+
+    debitIcon: { backgroundColor: colors.primary, borderColor: colors.lavender, shadowOpacity: 0 },
+    debitNote: { color: colors.white, fontSize: fontSizes.medium, marginTop: spacing.sm },
+    party: { color: colors.ink, fontWeight: '700', fontSize: fontSizes.input, marginTop: spacing.xs },
+    receiptRule: { height: 1, backgroundColor: colors.line, marginVertical: spacing.lg },
+    balanceRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
 
     // Header Style
     successHeaderCard: { width: '100%', backgroundColor: colors.deep, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, paddingTop: Platform.OS === 'ios' ? 20 : 50, paddingBottom: 35, alignItems: 'center', elevation: 3, shadowColor: colors.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.05, shadowRadius: 10 },

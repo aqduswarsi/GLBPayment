@@ -2,7 +2,6 @@ import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useState, useEffect, useRef } from 'react';
 import {
     View,
-    Image,
     Text,
     StyleSheet,
     TouchableOpacity,
@@ -22,7 +21,6 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import ViewShot from 'react-native-view-shot';
 
-const SPECIAL_USER_ID = '8061479601';
 const { width } = Dimensions.get('window');
 
 const QRPage = () => {
@@ -43,7 +41,7 @@ const QRPage = () => {
         if (selectedAccount && selectedAccount.upiIds && selectedAccount.upiIds.length > 0) {
             return selectedAccount.upiIds[0];
         }
-        return "example@glbpay"; // Backup UPI ID
+        return "";
     };
 
     const getUpiData = () => {
@@ -53,15 +51,7 @@ const QRPage = () => {
     };
 
     const renderQr = (size, logoSize, logoBorderRadius) => {
-        if (String(selectedAccount?.membership_id) === SPECIAL_USER_ID) {
-            return (
-                <Image
-                    source={require('../assets/special_qr.png')}
-                    style={{ width: size, height: size }}
-                    resizeMode="contain"
-                />
-            );
-        }
+        if (!getUpiId()) return <Text>{loading ? 'Loading QR…' : 'No active UPI ID'}</Text>;
 
         return (
             <QRCode
@@ -77,6 +67,7 @@ const QRPage = () => {
 
     // Share action captures the beautiful layout cleanly
     const onShare = async () => {
+        if (!getUpiId()) return Alert.alert("Select an account with an active UPI ID.");
         if (!shareViewRef.current) {
             Alert.alert("Error", "Layout capturing reference is not ready!");
             return;

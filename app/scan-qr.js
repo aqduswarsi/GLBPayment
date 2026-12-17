@@ -1,7 +1,7 @@
 import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useState, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, SafeAreaView, Animated, Easing, Dimensions, Platform, ActivityIndicator } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -90,7 +90,7 @@ const ScanNow = () => {
     const handleBarCodeScanned = ({ data }) => {
         if (!scanned) {
             setScanned(true);
-            const upiData = extractUpiData(data);
+            const upiData = data.trim();
             router.replace({
                 pathname: '/upi-screen',
                 params: {
@@ -101,84 +101,21 @@ const ScanNow = () => {
         }
     };
 
-    // EXTRACT UPI DATA
-    const extractUpiData = (qrText) => {
-        try {
-            if (qrText.includes('upi://pay') || qrText.includes('pay?pa=')) {
-                return qrText;
-            }
-            if (qrText.includes('"pa"')) {
-                const jsonMatch = qrText.match(/"pa"\s*:\s*"([^"]+)"/);
-                if (jsonMatch) {
-                    return `upi://pay?pa=${jsonMatch[1]}&cu=INR`;
-                }
-            }
-            if (qrText.includes('@') && !qrText.includes('http')) {
-                return `upi://pay?pa=${qrText.trim()}&cu=INR`;
-            }
-            return qrText;
-        } catch (error) {
-            return qrText;
-        }
-    };
-
-    // 🔥 GALLERY UPLOAD - Manual QR detection using camera scan
     const openGallery = async () => {
+        setIsProcessing(true);
         try {
-            const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-            if (status !== 'granted') {
-                Alert.alert('Permission Denied', 'Please allow gallery access');
+            const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
+            if (result.canceled) return;
+            const codes = await scanFromURLAsync(result.assets[0].uri, ['qr']);
+            if (codes.length !== 1) {
+                Alert.alert('Select an image with one payment QR code.');
                 return;
             }
-
-            const result = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ImagePicker.MediaTypeOptions.Images,
-                allowsEditing: false,
-                quality: 1,
-                base64: true,
-            });
-
-            if (!result.canceled && result.assets && result.assets.length > 0) {
-                setIsProcessing(true);
-                
-                // 🔥 NOTE: Since we don't have a QR reader library,
-                // we'll show a prompt to enter UPI ID manually
-                Alert.alert(
-                    'Enter UPI ID',
-                    'Please enter the UPI ID from the QR code image:',
-                    [
-                        {
-                            text: 'Cancel',
-                            style: 'cancel',
-                            onPress: () => setIsProcessing(false)
-                        },
-                        {
-                            text: 'Submit',
-                            onPress: (text) => {
-                                if (text && text.includes('@')) {
-                                    const upiData = `upi://pay?pa=${text.trim()}&cu=INR`;
-                                    router.replace({
-                                        pathname: '/upi-screen',
-                                        params: {
-                                            upiData: upiData,
-                                            flowType: 'upi'
-                                        }
-                                    });
-                                } else {
-                                    Alert.alert('Invalid UPI ID', 'Please enter a valid UPI ID (e.g., name@bank)');
-                                }
-                                setIsProcessing(false);
-                            }
-                        }
-                    ],
-                    { cancelable: true }
-                );
-                setIsProcessing(false);
-            }
-        } catch (error) {
+            handleBarCodeScanned(codes[0]);
+        } catch {
+            Alert.alert('Could not read the QR code. Please try another image.');
+        } finally {
             setIsProcessing(false);
-            console.error('Gallery error:', error);
-            Alert.alert('Error', 'Failed to process QR code from image. Please try again.');
         }
     };
 
@@ -204,7 +141,7 @@ const ScanNow = () => {
                             ref={cameraRef}
                             style={styles.cameraPreview}
                             facing="back"
-                            onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
+                            onBarcodeScanned={scanned || isProcessing ? undefined : handleBarCodeScanned}
                             enableTorch={flashOn}
                             zoom={zoom}
                         />
