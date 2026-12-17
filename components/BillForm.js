@@ -22,7 +22,7 @@ function Lookup({ providers }) {
   const [provider, setProvider] = useState('');
   const [number, setNumber] = useState('');
   const [query, setQuery] = useState(null);
-  const load = useCallback(() => fetchBill(query.provider, query.number), [query]);
+  const load = useCallback(() => (query ? fetchBill(query.provider, query.number) : Promise.resolve(null)), [query]);
 
   function lookup() {
     if (!provider || !number.trim()) return Alert.alert('Choose a provider and enter a consumer number');
