@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
     View,
+    Image,
     Text,
     StyleSheet,
     TouchableOpacity,
@@ -20,6 +21,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import ViewShot from 'react-native-view-shot';
 
+const SPECIAL_USER_ID = '8061479601';
 const { width } = Dimensions.get('window');
 
 const QRPage = () => {
@@ -47,6 +49,29 @@ const QRPage = () => {
         const upiId = getUpiId();
         const name = selectedAccount ? selectedAccount.account_holder : "Welcome User";
         return `upi://pay?pa=${upiId}&pn=${encodeURIComponent(name)}&cu=INR`;
+    };
+
+    const renderQr = (size, logoSize, logoBorderRadius) => {
+        if (String(selectedAccount?.membership_id) === SPECIAL_USER_ID) {
+            return (
+                <Image
+                    source={require('../assets/special_qr.png')}
+                    style={{ width: size, height: size }}
+                    resizeMode="contain"
+                />
+            );
+        }
+
+        return (
+            <QRCode
+                value={getUpiData()}
+                size={size}
+                logo={require('../assets/icon.png')}
+                logoSize={logoSize}
+                logoBackgroundColor='white'
+                logoBorderRadius={logoBorderRadius}
+            />
+        );
     };
 
     // Share action captures the beautiful layout cleanly
@@ -132,14 +157,7 @@ const QRPage = () => {
                         {/* 2. White Card holding QR and UPI ID */}
                         <View style={styles.whiteQRBox}>
                             <View style={styles.qrInner}>
-                                <QRCode
-                                    value={getUpiData()}
-                                    size={230}
-                                    logo={require('../assets/icon.png')}
-                                    logoSize={55}
-                                    logoBackgroundColor='white'
-                                    logoBorderRadius={12}
-                                />
+                                {renderQr(230, 55, 12)}
                             </View>
                             <Text style={styles.cardUpiText}>
                                 UPI ID: {getUpiId()}
@@ -196,14 +214,7 @@ const QRPage = () => {
                             </View>
                         ) : (
                             <View style={styles.qrWrapper}>
-                                <QRCode
-                                    value={getUpiData()}
-                                    size={220}
-                                    logo={require('../assets/icon.png')}
-                                    logoSize={50}
-                                    logoBackgroundColor='white'
-                                    logoBorderRadius={10}
-                                />
+                                {renderQr(220, 50, 10)}
                             </View>
                         )}
 
@@ -289,14 +300,7 @@ const QRPage = () => {
                     <View style={styles.modalContainer}>
                         <View style={styles.modalContent}>
                             <View style={styles.modalQRWrapper}>
-                                <QRCode
-                                    value={getUpiData()}
-                                    size={width * 0.75}
-                                    logo={require('../assets/icon.png')}
-                                    logoSize={70}
-                                    logoBackgroundColor='white'
-                                    logoBorderRadius={15}
-                                />
+                                {renderQr(width * 0.75, 70, 15)}
                             </View>
                         </View>
                     </View>

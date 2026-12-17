@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, SafeAreaView, TouchableOpacity, ImageBackground, TextInput, Alert, Linking } from 'react-native';
 import { MaterialCommunityIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 
 const avatarColors = ['#F44336', '#E91E63', '#9C27B0', '#673AB7', '#3F51B5', '#2196F3', '#009688', '#FF9800', '#795548', '#607D8B'];
@@ -15,6 +15,42 @@ const GLBPayClone = () => {
 
   // LOGGED-IN USER INITIAL STATE (Default 'S')
   const [userInitial, setUserInitial] = useState('S');
+
+  const [upiLabel, setUpiLabel] = useState('Loading...');
+
+  useFocusEffect(React.useCallback(() => {
+    let active = true;
+    setUpiLabel('Loading...');
+
+    const fetchUpiId = async () => {
+      const token = await SecureStore.getItemAsync('user_token');
+      if (!token || !active) return 'Unavailable';
+
+      const response = await fetch('https://glbpay-master.onrender.com/api/app/get-all-active-upi', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.status === 404) return 'No active UPI ID';
+      if (!response.ok) return 'Unavailable';
+
+      const { data } = await response.json();
+      if (!Array.isArray(data)) return 'Unavailable';
+
+      for (const account of data) {
+        if (!Array.isArray(account?.upiIds)) continue;
+        const id = account.upiIds.find(value => typeof value === 'string' && value.trim());
+        if (id) return id.trim();
+      }
+      return 'No active UPI ID';
+    };
+
+    fetchUpiId()
+      .catch(() => 'Unavailable')
+      .then(label => {
+        if (active) setUpiLabel(label);
+      });
+
+    return () => { active = false; };
+  }, []));
 
   // FETCH CONSUMER PROFILE API LOGIC
   useEffect(() => {
@@ -226,7 +262,7 @@ const GLBPayClone = () => {
             <FontAwesome5 name="shield-alt" size={28} color="#000" />
             <View>
               <Text style={styles.cardText}>UPI ID</Text>
-              <Text style={styles.subText}>exampleglb@glbpay</Text>
+              <Text style={styles.subText}>{upiLabel}</Text>
             </View>
           </View>
           <View style={styles.infoCard}>
