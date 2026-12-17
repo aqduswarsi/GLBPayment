@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, TextInput, Alert, ScrollView, ActivityIndicator } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -138,7 +139,7 @@ const BankTransfer = () => {
                 {/* Header */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                        <Ionicons name="arrow-back" size={24} color="#000" />
+                        <Ionicons name="arrow-back" size={24} color={colors.white} />
                     </TouchableOpacity>
                     <Text style={styles.headerTitle}>Bank transfer</Text>
                     <View style={{ width: 40 }} />
@@ -154,7 +155,7 @@ const BankTransfer = () => {
                         <TextInput
                             style={styles.input}
                             placeholder="Enter account number"
-                            placeholderTextColor="#999"
+                            placeholderTextColor={colors.disabled}
                             value={accountNumber}
                             onChangeText={setAccountNumber}
                             keyboardType="numeric"
@@ -174,7 +175,7 @@ const BankTransfer = () => {
                                     ifscCode.length === 11 && isValidIFSC && styles.inputSuccess
                                 ]}
                                 placeholder="Enter IFSC code"
-                                placeholderTextColor="#999"
+                                placeholderTextColor={colors.disabled}
                                 value={ifscCode}
                                 onChangeText={(text) => {
                                     setIfscCode(text.toUpperCase());
@@ -183,7 +184,7 @@ const BankTransfer = () => {
                                 maxLength={11}
                             />
                             {isLoading && (
-                                <ActivityIndicator size="small" color="#1C3383" style={styles.loader} />
+                                <ActivityIndicator size="small" color={colors.primary} style={styles.loader} />
                             )}
                         </View>
                         {ifscCode.length === 11 && !isValidIFSC && !isLoading && (
@@ -197,7 +198,7 @@ const BankTransfer = () => {
                     {/* Branch Name */}
                     {showBranch && branchName && (
                         <View style={styles.branchContainer}>
-                            <MaterialCommunityIcons name="store" size={18} color="#1C3383" />
+                            <MaterialCommunityIcons name="store" size={18} color={colors.primary} />
                             <Text style={styles.branchText}>{branchName}</Text>
                         </View>
                     )}
@@ -208,7 +209,7 @@ const BankTransfer = () => {
                         <TextInput
                             style={[styles.input, accountNumber !== reEnterAccount && reEnterAccount !== '' && styles.inputError]}
                             placeholder="Re-enter account number"
-                            placeholderTextColor="#999"
+                            placeholderTextColor={colors.disabled}
                             value={reEnterAccount}
                             onChangeText={setReEnterAccount}
                             keyboardType="numeric"
@@ -225,7 +226,7 @@ const BankTransfer = () => {
                         <TextInput
                             style={styles.input}
                             placeholder="Enter receiver's name"
-                            placeholderTextColor="#999"
+                            placeholderTextColor={colors.disabled}
                             value={receiverName}
                             onChangeText={setReceiverName}
                         />
@@ -261,81 +262,88 @@ const BankTransfer = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f5f5f5',
+        backgroundColor: colors.paper,
     },
     header: {
+       borderBottomLeftRadius: radius.lg,
+       borderBottomRightRadius: radius.lg,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 15,
-        backgroundColor: '#fff',
-        borderBottomWidth: 1,
-        borderBottomColor: '#e0e0e0',
+        paddingHorizontal: spacing.xl,
+        paddingVertical: spacing.lg,
+        backgroundColor: colors.deep,
+        borderBottomWidth: 0,
+        borderBottomColor: colors.line,
     },
     backButton: {
-        padding: 5,
+       backgroundColor: colors.glass,
+       borderRadius: radius.pill,
+        padding: spacing.sm,
     },
     headerTitle: {
-        fontSize: 18,
+        fontSize: fontSizes.heading,
         fontWeight: '700',
-        color: '#000',
+        color: colors.white,
     },
     section: {
-        backgroundColor: '#fff',
-        marginHorizontal: 16,
-        marginTop: 16,
-        padding: 20,
-        borderRadius: 16,
-        shadowColor: '#000',
+       borderWidth: 1,
+       borderColor: colors.line,
+        backgroundColor: colors.white,
+        marginHorizontal: spacing.lg,
+        marginTop: spacing.lg,
+        padding: spacing.xl,
+        borderRadius: radius.lg,
+        shadowColor: colors.shadow,
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        elevation: 3,
+        shadowOpacity: 0.06,
+        shadowRadius: 10,
+        elevation: 2,
     },
     sectionTitle: {
-        fontSize: 16,
+        fontSize: fontSizes.lead,
         fontWeight: '700',
-        color: '#000',
-        marginBottom: 20,
+        color: colors.primary,
+        marginBottom: spacing.xl,
     },
     inputGroup: {
         marginBottom: 18,
     },
     label: {
-        fontSize: 13,
-        color: '#666',
-        fontWeight: '500',
+        fontSize: fontSizes.small,
+        color: colors.ink,
+        fontWeight: '600',
         marginBottom: 6,
     },
     input: {
-        backgroundColor: '#f8f9fa',
-        borderRadius: 10,
+       minHeight: 52,
+        backgroundColor: colors.paper,
+        borderRadius: radius.md,
         paddingHorizontal: 14,
-        paddingVertical: 12,
-        fontSize: 15,
-        color: '#000',
+        paddingVertical: spacing.md,
+        fontSize: fontSizes.medium,
+        color: colors.ink,
         borderWidth: 1,
-        borderColor: '#e0e0e0',
+        borderColor: colors.stroke,
     },
     inputError: {
-        borderColor: '#FF4444',
+        borderColor: colors.danger,
         borderWidth: 2,
     },
     inputSuccess: {
-        borderColor: '#4CAF50',
+        borderColor: colors.success,
         borderWidth: 2,
     },
     errorText: {
-        color: '#FF4444',
-        fontSize: 12,
-        marginTop: 4,
+        color: colors.danger,
+        fontSize: fontSizes.caption,
+        marginTop: spacing.xs,
         fontWeight: '500',
     },
     successText: {
-        color: '#4CAF50',
-        fontSize: 12,
-        marginTop: 4,
+        color: colors.success,
+        fontSize: fontSizes.caption,
+        marginTop: spacing.xs,
         fontWeight: '500',
     },
     ifscContainer: {
@@ -352,53 +360,54 @@ const styles = StyleSheet.create({
     branchContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: 'rgba(28, 51, 131, 0.06)',
+        backgroundColor: colors.peach,
         paddingHorizontal: 14,
         paddingVertical: 10,
-        borderRadius: 10,
+        borderRadius: radius.md,
         marginTop: -8,
-        marginBottom: 16,
+        marginBottom: spacing.lg,
         borderWidth: 1,
-        borderColor: 'rgba(28, 51, 131, 0.1)',
+        borderColor: colors.lilac,
     },
     branchText: {
-        fontSize: 13,
-        color: '#1C3383',
+        fontSize: fontSizes.small,
+        color: colors.primary,
         fontWeight: '600',
-        marginLeft: 8,
+        marginLeft: spacing.sm,
         flex: 1,
     },
     confirmButton: {
-        backgroundColor: '#1C3383',
-        marginHorizontal: 16,
-        marginTop: 20,
-        paddingVertical: 16,
-        borderRadius: 30,
+       minHeight: 52,
+        backgroundColor: colors.primary,
+        marginHorizontal: spacing.lg,
+        marginTop: spacing.xl,
+        paddingVertical: spacing.lg,
+        borderRadius: radius.md,
         alignItems: 'center',
-        shadowColor: '#1C3383',
+        shadowColor: colors.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.25,
         shadowRadius: 12,
         elevation: 6,
     },
     confirmButtonDisabled: {
-        backgroundColor: '#999',
+        backgroundColor: colors.disabled,
         shadowOpacity: 0,
         elevation: 0,
     },
     confirmButtonText: {
-        color: '#fff',
-        fontSize: 18,
+        color: colors.white,
+        fontSize: fontSizes.lead,
         fontWeight: '700',
     },
     confirmButtonTextDisabled: {
-        color: 'rgba(255,255,255,0.6)',
+        color: colors.frost,
     },
     securityText: {
-        fontSize: 12,
-        color: '#888',
+        fontSize: fontSizes.caption,
+        color: colors.hint,
         textAlign: 'center',
-        marginTop: 16,
+        marginTop: spacing.lg,
         marginHorizontal: 30,
         lineHeight: 18,
     },
@@ -406,19 +415,19 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
-        paddingVertical: 20,
+        paddingVertical: spacing.xl,
         paddingBottom: 30,
-        backgroundColor: 'transparent',
+        backgroundColor: colors.clear,
     },
     poweredByText: {
-        fontSize: 12,
-        color: '#888',
+        fontSize: fontSizes.caption,
+        color: colors.hint,
         fontWeight: '500',
-        marginRight: 4,
+        marginRight: spacing.xs,
     },
     glbPayText: {
-        fontSize: 13,
-        color: '#1C3383',
+        fontSize: fontSizes.small,
+        color: colors.primary,
         fontWeight: '700',
         letterSpacing: 0.5,
     },

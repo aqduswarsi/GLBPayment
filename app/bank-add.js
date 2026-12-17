@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
     View,
@@ -468,10 +469,10 @@ const BankAdd = () => {
             onPress={() => handleSelectBankFromList(item)}
         >
             <View style={styles.bankItemIcon}>
-                <MaterialCommunityIcons name="bank-outline" size={20} color="#004A99" />
+                <MaterialCommunityIcons name="bank-outline" size={20} color={colors.primary} />
             </View>
             <Text style={styles.bankSelectItemText}>{item}</Text>
-            <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
+            <Ionicons name="chevron-forward" size={18} color={colors.stroke} />
         </TouchableOpacity>
     ), [handleSelectBankFromList]);
 
@@ -486,7 +487,7 @@ const BankAdd = () => {
         return (
             <TouchableOpacity key={item._id || index} style={styles.bankCard} activeOpacity={0.8}>
                 <View style={styles.bankLogoBox}>
-                    <MaterialCommunityIcons name="bank" size={24} color="#004A99" />
+                    <MaterialCommunityIcons name="bank" size={24} color={colors.primary} />
                 </View>
                 <View style={styles.bankInfo}>
                     <Text style={styles.bankName}>{bankName} • {last4Digits}</Text>
@@ -503,23 +504,23 @@ const BankAdd = () => {
 
     return (
         <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#E9F0FD" />
+            <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
                 <ImageBackground
                     source={require('../assets/glb_pay_bg.png')}
                     style={styles.headerBg}
-                    imageStyle={{ resizeMode: 'cover' }}
+                    imageStyle={{ opacity: 0.1, resizeMode: 'cover' }}
                 >
                     <View style={styles.headerOverlay}>
                         <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} style={styles.iconBtn}>
-                            <Ionicons name="arrow-back" size={24} color="#1A1A1A" />
+                            <Ionicons name="arrow-back" size={24} color={colors.ink} />
                         </TouchableOpacity>
 
                         <Text style={styles.headerTitle}>Payment methods</Text>
 
                         <TouchableOpacity activeOpacity={0.7} style={styles.iconBtn}>
-                            <Ionicons name="ellipsis-vertical" size={20} color="#1A1A1A" />
+                            <Ionicons name="ellipsis-vertical" size={20} color={colors.ink} />
                         </TouchableOpacity>
                     </View>
                 </ImageBackground>
@@ -529,7 +530,7 @@ const BankAdd = () => {
 
                     {/* Active Bank Accounts */}
                     {loading ? (
-                        <ActivityIndicator size="small" color="#004A99" style={{ marginVertical: 20 }} />
+                        <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: spacing.xl }} />
                     ) : accounts.length > 0 ? (
                         accounts.map((item, index) => {
                             const last4Digits = item.saving_number ? String(item.saving_number).slice(-4) : 'XXXX';
@@ -556,10 +557,10 @@ const BankAdd = () => {
                     )}
 
                     {/* Linked Banks Section */}
-                    <Text style={[styles.sectionHeader, { marginTop: 20 }]}>Linked Bank Accounts</Text>
+                    <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>Linked Bank Accounts</Text>
 
                     {loadingLinkedBanks ? (
-                        <ActivityIndicator size="small" color="#004A99" style={{ marginVertical: 20 }} />
+                        <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: spacing.xl }} />
                     ) : linkedBanks.length > 0 ? (
                         linkedBanks.map((item, index) => renderLinkedBankCard(item, index))
                     ) : (
@@ -569,66 +570,66 @@ const BankAdd = () => {
                     )}
 
                     {/* More Options */}
-                    <Text style={[styles.sectionHeader, { marginTop: 20 }]}>More options</Text>
+                    <Text style={[styles.sectionHeader, { marginTop: spacing.xl }]}>More options</Text>
 
                     {/* Add Bank Account Button */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={handleOpenAddBankModal}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="bank-plus" size={22} color="#004A99" />
+                            <MaterialCommunityIcons name="bank-plus" size={22} color={colors.primary} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>Add bank account</Text>
                             <Text style={styles.actionSubtitle}>Connect your bank account to send and receive money</Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={20} color="#B0B8C4" />
+                        <Ionicons name="chevron-forward" size={20} color={colors.hint} />
                     </TouchableOpacity>
 
                     {/* Add Another Bank Option */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={handleOpenAddAnotherBankModal}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="bank-transfer-in" size={22} color="#004A99" />
+                            <MaterialCommunityIcons name="bank-transfer-in" size={22} color={colors.primary} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>Add another bank</Text>
                             <Text style={styles.actionSubtitle}>Add external bank details manually</Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={20} color="#B0B8C4" />
+                        <Ionicons name="chevron-forward" size={20} color={colors.hint} />
                     </TouchableOpacity>
 
                     {/* Scan QR Code */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/scan-qr')}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="qrcode-scan" size={22} color="#004A99" />
+                            <MaterialCommunityIcons name="qrcode-scan" size={22} color={colors.primary} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>Scan QR code</Text>
                             <Text style={styles.actionSubtitle}>Pay at shops, merchant QR, or online</Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={20} color="#B0B8C4" />
+                        <Ionicons name="chevron-forward" size={20} color={colors.hint} />
                     </TouchableOpacity>
 
                     {/* My QR Code */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/qr')}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="qrcode" size={22} color="#004A99" />
+                            <MaterialCommunityIcons name="qrcode" size={22} color={colors.primary} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>My QR code</Text>
                             <Text style={styles.actionSubtitle}>Receive money directly into your account</Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={20} color="#B0B8C4" />
+                        <Ionicons name="chevron-forward" size={20} color={colors.hint} />
                     </TouchableOpacity>
 
                     {/* Transaction History */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/money')}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="history" size={22} color="#004A99" />
+                            <MaterialCommunityIcons name="history" size={22} color={colors.primary} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>Transaction history</Text>
                             <Text style={styles.actionSubtitle}>Check all completed payments and statements</Text>
                         </View>
-                        <Ionicons name="chevron-forward" size={20} color="#B0B8C4" />
+                        <Ionicons name="chevron-forward" size={20} color={colors.hint} />
                     </TouchableOpacity>
 
                 </View>
@@ -806,14 +807,14 @@ const BankAdd = () => {
                                     }}
                                     style={styles.otherBackBtn}
                                 >
-                                    <Ionicons name="arrow-back" size={22} color="#333" />
+                                    <Ionicons name="arrow-back" size={22} color={colors.ink} />
                                 </TouchableOpacity>
                             )}
                             <Text style={styles.otherModalTitle}>
                                 {otherBankStep === 'SELECT_BANK' ? 'Select Bank' : 'Enter Bank Details'}
                             </Text>
                             <TouchableOpacity onPress={closeOtherBankModal} style={styles.otherCloseBtn}>
-                                <Ionicons name="close" size={22} color="#333" />
+                                <Ionicons name="close" size={22} color={colors.ink} />
                             </TouchableOpacity>
                         </View>
 
@@ -821,24 +822,24 @@ const BankAdd = () => {
                             {otherBankStep === 'SELECT_BANK' ? (
                                 <View style={styles.selectBankStep}>
                                     <View style={styles.searchBarContainer}>
-                                        <Ionicons name="search" size={18} color="#64748B" style={{ marginRight: 8 }} />
+                                        <Ionicons name="search" size={18} color={colors.muted} style={{ marginRight: spacing.sm }} />
                                         <TextInput
                                             placeholder="Search bank name..."
-                                            placeholderTextColor="#94A3B8"
+                                            placeholderTextColor={colors.hint}
                                             style={styles.searchInput}
                                             value={bankSearchQuery}
                                             onChangeText={setBankSearchQuery}
                                         />
                                         {bankSearchQuery.length > 0 && (
                                             <TouchableOpacity onPress={() => setBankSearchQuery('')}>
-                                                <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                                                <Ionicons name="close-circle" size={18} color={colors.hint} />
                                             </TouchableOpacity>
                                         )}
                                     </View>
 
                                     {loadingBanksList ? (
                                         <View style={styles.otherLoaderContainer}>
-                                            <ActivityIndicator size="large" color="#004A99" />
+                                            <ActivityIndicator size="large" color={colors.primary} />
                                             <Text style={styles.loadingText}>Fetching Banks List...</Text>
                                         </View>
                                     ) : (
@@ -869,7 +870,7 @@ const BankAdd = () => {
                                         contentContainerStyle={styles.detailsScrollContent}
                                     >
                                         <View style={styles.selectedBankBadge}>
-                                            <MaterialCommunityIcons name="bank" size={18} color="#004A99" style={{ marginRight: 6 }} />
+                                            <MaterialCommunityIcons name="bank" size={18} color={colors.primary} style={{ marginRight: 6 }} />
                                             <Text style={styles.selectedBankText} numberOfLines={1}>
                                                 {selectedBankName || fetchedBankName || 'Select a bank'}
                                             </Text>
@@ -877,11 +878,11 @@ const BankAdd = () => {
 
                                         <Text style={styles.inputLabel}>Account Holder Name</Text>
                                         <View style={styles.inputWrapper}>
-                                            <Ionicons name="person-outline" size={20} color="#64748B" style={styles.inputIcon} />
+                                            <Ionicons name="person-outline" size={20} color={colors.muted} style={styles.inputIcon} />
                                             <TextInput
                                                 style={styles.formInput}
                                                 placeholder="Enter Account Holder Name"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.hint}
                                                 value={holderName}
                                                 onChangeText={setHolderName}
                                             />
@@ -889,11 +890,11 @@ const BankAdd = () => {
 
                                         <Text style={styles.inputLabel}>Account Number</Text>
                                         <View style={styles.inputWrapper}>
-                                            <MaterialCommunityIcons name="card-text-outline" size={20} color="#64748B" style={styles.inputIcon} />
+                                            <MaterialCommunityIcons name="card-text-outline" size={20} color={colors.muted} style={styles.inputIcon} />
                                             <TextInput
                                                 style={styles.formInput}
                                                 placeholder="Enter Account Number"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.hint}
                                                 keyboardType="numeric"
                                                 value={accountNo}
                                                 onChangeText={setAccountNo}
@@ -902,21 +903,21 @@ const BankAdd = () => {
 
                                         <Text style={styles.inputLabel}>IFSC Code</Text>
                                         <View style={[styles.inputWrapper, ifscError ? styles.inputError : null]}>
-                                            <MaterialCommunityIcons name="barcode-scan" size={20} color="#64748B" style={styles.inputIcon} />
+                                            <MaterialCommunityIcons name="barcode-scan" size={20} color={colors.muted} style={styles.inputIcon} />
                                             <TextInput
                                                 style={styles.formInput}
                                                 placeholder="e.g. SBIN0001234"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.hint}
                                                 autoCapitalize="characters"
                                                 value={ifscCode}
                                                 onChangeText={handleIfscChange}
                                                 maxLength={11}
                                             />
                                             {fetchingIfsc && (
-                                                <ActivityIndicator size="small" color="#004A99" />
+                                                <ActivityIndicator size="small" color={colors.primary} />
                                             )}
                                             {!fetchingIfsc && isIfscValid && (
-                                                <Ionicons name="checkmark-circle" size={20} color="#22C55E" />
+                                                <Ionicons name="checkmark-circle" size={20} color={colors.success} />
                                             )}
                                         </View>
 
@@ -925,7 +926,7 @@ const BankAdd = () => {
                                         ) : isIfscValid && fetchedBranch ? (
                                             <View style={styles.ifscFetchedContainer}>
                                                 <View style={styles.ifscFetchedRow}>
-                                                    <Ionicons name="location-outline" size={16} color="#004A99" />
+                                                    <Ionicons name="location-outline" size={16} color={colors.primary} />
                                                     <Text style={styles.ifscFetchedLabel}>Branch:</Text>
                                                     <Text style={styles.ifscFetchedValue}>{fetchedBranch}</Text>
                                                 </View>
@@ -937,17 +938,17 @@ const BankAdd = () => {
                                         {/* Branch Field - NON-EDITABLE */}
                                         <Text style={styles.inputLabel}>Branch</Text>
                                         <View style={[styles.inputWrapper, styles.branchInputDisabled]}>
-                                            <Ionicons name="location-outline" size={20} color="#94A3B8" style={styles.inputIcon} />
+                                            <Ionicons name="location-outline" size={20} color={colors.hint} style={styles.inputIcon} />
                                             <TextInput
                                                 style={[styles.formInput, styles.branchTextDisabled]}
                                                 placeholder="Auto-fetched from IFSC"
-                                                placeholderTextColor="#94A3B8"
+                                                placeholderTextColor={colors.hint}
                                                 value={branchName}
                                                 editable={false}
                                                 pointerEvents="none"
                                             />
                                             {isIfscValid && (
-                                                <Ionicons name="checkmark-circle" size={20} color="#22C55E" />
+                                                <Ionicons name="checkmark-circle" size={20} color={colors.success} />
                                             )}
                                         </View>
 
@@ -958,7 +959,7 @@ const BankAdd = () => {
                                             disabled={isSubmitDisabled}
                                         >
                                             {submittingOtherBank ? (
-                                                <ActivityIndicator color="#FFF" size="small" />
+                                                <ActivityIndicator color={colors.white} size="small" />
                                             ) : (
                                                 <Text style={styles.submitBtnText}>ADD BANK ACCOUNT</Text>
                                             )}
@@ -978,136 +979,152 @@ const BankAdd = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#E9F0FD',
+        backgroundColor: colors.paper,
     },
     scrollContent: {
         paddingBottom: 35,
     },
     headerBg: {
+       backgroundColor: colors.deep,
+       borderBottomLeftRadius: radius.xl,
+       borderBottomRightRadius: radius.xl,
+       overflow: 'hidden',
         width: width,
-        height: 160,
+        height: 128,
         justifyContent: 'flex-start',
     },
     headerOverlay: {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingHorizontal: 16,
+        paddingHorizontal: spacing.lg,
         paddingTop: Platform.OS === 'ios' ? 10 : 25,
         marginTop: 21,
     },
     headerTitle: {
-        fontSize: 22,
+        fontSize: fontSizes.title,
         fontWeight: '700',
-        color: '#1A1A1A',
+        color: colors.white,
     },
     iconBtn: {
         padding: 6,
-        backgroundColor: 'rgba(255, 255, 255, 0.6)',
+        backgroundColor: colors.white,
         borderRadius: 20,
     },
     content: {
-        paddingHorizontal: 20,
-        paddingTop: 15,
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.xl,
     },
     sectionHeader: {
-        fontSize: 15,
+        fontSize: fontSizes.input,
         fontWeight: '700',
-        color: '#5F6368',
-        marginBottom: 12,
+        color: colors.primary,
+        marginBottom: spacing.md,
         letterSpacing: 0.3,
     },
     bankCard: {
+       shadowColor: colors.shadow,
+       shadowOpacity: 0.06,
+       shadowRadius: 10,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#FFFFFF',
-        padding: 16,
-        borderRadius: 16,
+        backgroundColor: colors.white,
+        padding: spacing.lg,
+        borderRadius: radius.lg,
         marginBottom: 14,
         borderWidth: 1,
-        borderColor: '#E0E8F5',
+        borderColor: colors.line,
         elevation: 2,
     },
     bankLogoBox: {
         width: 40,
         height: 40,
-        borderRadius: 8,
-        backgroundColor: '#EBF3FA',
+        borderRadius: radius.md,
+        backgroundColor: colors.lilac,
         alignItems: 'center',
         justifyContent: 'center',
-        marginRight: 16,
+        marginRight: spacing.lg,
         borderWidth: 1,
-        borderColor: '#D0DDF2',
+        borderColor: colors.stroke,
         overflow: 'hidden',
     },
     bankInfo: {
         flex: 1,
     },
     bankName: {
-        fontSize: 16,
+        fontSize: fontSizes.input,
         fontWeight: '600',
-        color: '#1F1F1F',
+        color: colors.ink,
     },
     accountType: {
-        fontSize: 14,
-        color: '#5F6368',
+        fontSize: fontSizes.body,
+        color: colors.muted,
         marginTop: 2,
     },
     ifscText: {
-        fontSize: 12,
-        color: '#94A3B8',
+        fontSize: fontSizes.caption,
+        color: colors.hint,
         marginTop: 2,
     },
     primaryBadge: {
-        fontSize: 13,
-        color: '#004A99',
+        fontSize: fontSizes.small,
+        color: colors.primary,
         fontWeight: '600',
         marginTop: 2,
     },
     emptyCard: {
-        backgroundColor: '#FFFFFF',
+       borderWidth: 1,
+       borderColor: colors.line,
+       shadowColor: colors.shadow,
+       shadowOpacity: 0.06,
+       shadowRadius: 10,
+       elevation: 2,
+        backgroundColor: colors.white,
         padding: 18,
-        borderRadius: 14,
+        borderRadius: radius.lg,
         alignItems: 'center',
-        marginBottom: 12,
+        marginBottom: spacing.md,
     },
     emptyText: {
-        color: '#70757A',
-        fontSize: 14,
+        color: colors.muted,
+        fontSize: fontSizes.body,
     },
     actionCard: {
+       shadowColor: colors.shadow,
+       shadowOpacity: 0.06,
+       shadowRadius: 10,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#FFFFFF',
+        backgroundColor: colors.white,
         paddingVertical: 14,
-        paddingHorizontal: 16,
-        borderRadius: 14,
+        paddingHorizontal: spacing.lg,
+        borderRadius: radius.lg,
         marginBottom: 10,
         borderWidth: 1,
-        borderColor: '#E8EEF5',
-        elevation: 1,
+        borderColor: colors.line,
+        elevation: 2,
     },
     actionIconBox: {
         width: 46,
         height: 46,
-        borderRadius: 12,
-        backgroundColor: '#EEF4FF',
+        borderRadius: radius.md,
+        backgroundColor: colors.peach,
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 14,
     },
     actionTextContainer: {
         flex: 1,
-        paddingRight: 8,
+        paddingRight: spacing.sm,
     },
     actionTitle: {
-        fontSize: 15,
+        fontSize: fontSizes.medium,
         fontWeight: '600',
-        color: '#1F1F1F',
+        color: colors.deep,
     },
     actionSubtitle: {
-        fontSize: 12,
-        color: '#70757A',
+        fontSize: fontSizes.caption,
+        color: colors.muted,
         marginTop: 2,
         lineHeight: 16,
     },
@@ -1330,7 +1347,7 @@ const styles = StyleSheet.create({
     },
     otherModalOverlay: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.5)',
+        backgroundColor: colors.shade,
         justifyContent: 'flex-end',
     },
     otherModalBackdrop: {
@@ -1341,7 +1358,7 @@ const styles = StyleSheet.create({
         bottom: 0,
     },
     otherModalContainer: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: colors.white,
         borderTopLeftRadius: 20,
         borderTopRightRadius: 20,
         height: height * 0.6,
@@ -1351,12 +1368,12 @@ const styles = StyleSheet.create({
     otherModalHeader: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 16,
+        paddingHorizontal: spacing.lg,
         paddingVertical: 14,
         borderBottomWidth: 1,
-        borderBottomColor: '#F0F0F0',
+        borderBottomColor: colors.line,
         minHeight: 56,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: colors.white,
         zIndex: 10,
     },
     otherBackBtn: {
@@ -1366,17 +1383,17 @@ const styles = StyleSheet.create({
         flex: 1,
         fontSize: 17,
         fontWeight: '700',
-        color: '#1F1F1F',
+        color: colors.deep,
         textAlign: 'center',
     },
     otherCloseBtn: {
-        padding: 4,
-        backgroundColor: '#F2F4F7',
+        padding: spacing.xs,
+        backgroundColor: colors.paper,
         borderRadius: 15,
     },
     otherModalContent: {
         flex: 1,
-        paddingHorizontal: 16,
+        paddingHorizontal: spacing.lg,
         paddingTop: 10,
     },
     selectBankStep: {
@@ -1400,107 +1417,108 @@ const styles = StyleSheet.create({
     searchBarContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#F1F5F9',
-        paddingHorizontal: 12,
+        backgroundColor: colors.paper,
+        paddingHorizontal: spacing.md,
         borderRadius: 10,
         height: 42,
         marginBottom: 10,
     },
     searchInput: {
         flex: 1,
-        fontSize: 14,
-        color: '#1E293B',
+        fontSize: fontSizes.body,
+        color: colors.ink,
         paddingVertical: 0,
     },
     bankSelectItem: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: 12,
+        paddingVertical: spacing.md,
         borderBottomWidth: 1,
-        borderBottomColor: '#F1F5F9',
+        borderBottomColor: colors.paper,
         minHeight: 48,
     },
     bankItemIcon: {
         width: 30,
         height: 30,
-        borderRadius: 15,
-        backgroundColor: '#EBF3FF',
+        borderRadius: radius.md,
+        backgroundColor: colors.lilac,
         alignItems: 'center',
         justifyContent: 'center',
         marginRight: 10,
     },
     bankSelectItemText: {
         flex: 1,
-        fontSize: 14,
+        fontSize: fontSizes.body,
         fontWeight: '500',
-        color: '#1E293B',
+        color: colors.ink,
     },
     selectedBankBadge: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#EBF3FF',
+        backgroundColor: colors.peach,
         padding: 10,
         borderRadius: 8,
-        marginBottom: 12,
+        marginBottom: spacing.md,
         minHeight: 42,
     },
     selectedBankText: {
-        fontSize: 13,
+        fontSize: fontSizes.small,
         fontWeight: '600',
-        color: '#004A99',
+        color: colors.primary,
         flex: 1,
     },
     inputLabel: {
         fontSize: 11,
         fontWeight: '600',
-        color: '#475569',
-        marginBottom: 4,
-        marginTop: 8,
+        color: colors.muted,
+        marginBottom: spacing.xs,
+        marginTop: spacing.sm,
         textTransform: 'uppercase',
         letterSpacing: 0.5,
     },
     inputWrapper: {
+       minHeight: 52,
         flexDirection: 'row',
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#E2E8F0',
-        borderRadius: 10,
-        paddingHorizontal: 12,
+        borderColor: colors.stroke,
+        borderRadius: radius.md,
+        paddingHorizontal: spacing.md,
         height: 42,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: colors.paper,
     },
     inputError: {
-        borderColor: '#EF4444',
+        borderColor: colors.danger,
     },
     inputIcon: {
         marginRight: 10,
     },
     formInput: {
         flex: 1,
-        fontSize: 14,
-        color: '#1E293B',
+        fontSize: fontSizes.body,
+        color: colors.ink,
         paddingVertical: 0,
         height: 42,
     },
     ifscErrorText: {
-        color: '#EF4444',
-        fontSize: 12,
-        marginTop: 4,
-        marginLeft: 4,
+        color: colors.danger,
+        fontSize: fontSizes.caption,
+        marginTop: spacing.xs,
+        marginLeft: spacing.xs,
     },
     ifscHintText: {
-        color: '#94A3B8',
-        fontSize: 12,
-        marginTop: 4,
-        marginLeft: 4,
+        color: colors.hint,
+        fontSize: fontSizes.caption,
+        marginTop: spacing.xs,
+        marginLeft: spacing.xs,
     },
     ifscFetchedContainer: {
-        backgroundColor: '#F0FDF4',
+        backgroundColor: colors.mint,
         borderRadius: 8,
         padding: 10,
         marginTop: 6,
         borderWidth: 1,
-        borderColor: '#D1FAE5',
+        borderColor: colors.mint,
     },
     ifscFetchedRow: {
         flexDirection: 'row',
@@ -1508,42 +1526,43 @@ const styles = StyleSheet.create({
         marginVertical: 2,
     },
     ifscFetchedLabel: {
-        fontSize: 12,
+        fontSize: fontSizes.caption,
         fontWeight: '600',
-        color: '#475569',
-        marginLeft: 4,
+        color: colors.muted,
+        marginLeft: spacing.xs,
         width: 55,
     },
     ifscFetchedValue: {
-        fontSize: 12,
+        fontSize: fontSizes.caption,
         fontWeight: '500',
-        color: '#1E293B',
+        color: colors.ink,
         flex: 1,
     },
     branchInputDisabled: {
-        backgroundColor: '#F8FAFC',
-        borderColor: '#E2E8F0',
+        backgroundColor: colors.paper,
+        borderColor: colors.line,
     },
     branchTextDisabled: {
-        color: '#1E293B',
+        color: colors.ink,
         opacity: 0.8,
     },
     submitBtn: {
-        backgroundColor: '#004A99',
+       minHeight: 52,
+        backgroundColor: colors.primary,
         height: 44,
-        borderRadius: 10,
+        borderRadius: radius.md,
         alignItems: 'center',
         justifyContent: 'center',
         marginTop: 14,
         elevation: 2,
     },
     submitBtnDisabled: {
-        backgroundColor: '#94A3B8',
+        backgroundColor: colors.hint,
         opacity: 0.6,
     },
     submitBtnText: {
-        color: '#FFFFFF',
-        fontSize: 14,
+        color: colors.white,
+        fontSize: fontSizes.body,
         fontWeight: '700',
         letterSpacing: 0.5,
     }

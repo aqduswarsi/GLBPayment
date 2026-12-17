@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useState, useEffect, useRef } from 'react';
 import {
     View,
@@ -68,7 +69,7 @@ const QRPage = () => {
                 size={size}
                 logo={require('../assets/icon.png')}
                 logoSize={logoSize}
-                logoBackgroundColor='white'
+                logoBackgroundColor={colors.white}
                 logoBorderRadius={logoBorderRadius}
             />
         );
@@ -176,15 +177,15 @@ const QRPage = () => {
                 {/* Header */}
                 <View style={styles.header}>
                     <TouchableOpacity onPress={() => router.back()} style={styles.iconButton}>
-                        <Ionicons name="arrow-back" size={26} color="#000" />
+                        <Ionicons name="arrow-back" size={26} color={colors.ink} />
                     </TouchableOpacity>
 
                     <View style={styles.headerRight}>
                         <TouchableOpacity onPress={() => Alert.alert("Download", "QR Downloaded!")} style={styles.iconButton}>
-                            <Ionicons name="download-outline" size={26} color="#000" />
+                            <Ionicons name="download-outline" size={26} color={colors.ink} />
                         </TouchableOpacity>
                         <TouchableOpacity style={styles.iconButton}>
-                            <Ionicons name="ellipsis-vertical" size={26} color="#000" />
+                            <Ionicons name="ellipsis-vertical" size={26} color={colors.ink} />
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -210,7 +211,7 @@ const QRPage = () => {
 
                         {loading ? (
                             <View style={[styles.qrWrapper, { justifyContent: 'center', alignItems: 'center', width: 250, height: 250 }]}>
-                                <ActivityIndicator size="large" color="#0A58CA" />
+                                <ActivityIndicator size="large" color={colors.primary} />
                             </View>
                         ) : (
                             <View style={styles.qrWrapper}>
@@ -227,11 +228,11 @@ const QRPage = () => {
                         onPress={() => setDropdownOpen(!dropdownOpen)}
                         activeOpacity={0.8}
                     >
-                        <Ionicons name="card" size={20} color="#0A58CA" />
+                        <Ionicons name="card" size={20} color={colors.primary} />
                         <Text style={styles.bankText}>
                             GLB Pay {selectedAccount ? getLastFourDigits(selectedAccount.saving_number) : "XXXX"}
                         </Text>
-                        <Ionicons name={dropdownOpen ? "chevron-up" : "chevron-down"} size={20} color="#000" />
+                        <Ionicons name={dropdownOpen ? "chevron-up" : "chevron-down"} size={20} color={colors.ink} />
                     </TouchableOpacity>
 
                     {/* Inline Dropdown List with dynamic list rendering without braces */}
@@ -255,13 +256,13 @@ const QRPage = () => {
                                             activeOpacity={0.7}
                                         >
                                             <View style={styles.dropdownItemLeft}>
-                                                <Ionicons name="card-outline" size={18} color={isSelected ? "#0A58CA" : "#666"} />
+                                                <Ionicons name="card-outline" size={18} color={isSelected ? colors.primary : colors.muted} />
                                                 <Text style={[styles.dropdownItemText, isSelected && styles.dropdownItemTextSelected]}>
                                                     GLB Pay - {getLastFourDigits(item.saving_number)} 
                                                 </Text>
                                             </View>
                                             {isSelected && (
-                                                <Ionicons name="checkmark" size={18} color="#0A58CA" />
+                                                <Ionicons name="checkmark" size={18} color={colors.primary} />
                                             )}
                                         </TouchableOpacity>
                                     );
@@ -279,11 +280,11 @@ const QRPage = () => {
                 {/* Bottom Actions */}
                 <View style={styles.footer}>
                     <TouchableOpacity style={styles.btnPrimary} onPress={onShare}>
-                        <Ionicons name="share-social" size={20} color="#fff" />
+                        <Ionicons name="share-social" size={20} color={colors.white} />
                         <Text style={styles.btnPrimaryText}> Share QR code</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.btnSecondary} onPress={() => router.push('/scan-qr')}>
-                        <Ionicons name="qr-code-outline" size={20} color="#000" />
+                        <Ionicons name="qr-code-outline" size={20} color={colors.ink} />
                         <Text style={styles.btnSecondaryText}> Open scanner</Text>
                     </TouchableOpacity>
                 </View>
@@ -311,11 +312,11 @@ const QRPage = () => {
 };
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#E0E0E0' },
+    container: { flex: 1, backgroundColor: colors.paper},
     header: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        paddingHorizontal: 20,
+        paddingHorizontal: spacing.xl,
         marginTop: 40,
         marginBottom: 10
     },
@@ -324,15 +325,25 @@ const styles = StyleSheet.create({
         gap: 15
     },
     iconButton: {
-        padding: 5
+       backgroundColor: colors.white,
+       borderRadius: radius.pill,
+        padding: spacing.sm
     },
     /* Original Screen Card Styling */
     card: {
-        backgroundColor: '#F8F9FA',
-        marginHorizontal: 20,
-        marginTop: 20,
-        padding: 25,
-        borderRadius: 20,
+       borderTopWidth: 4,
+       borderTopColor: colors.accent,
+       borderWidth: 1,
+       borderColor: colors.line,
+       shadowColor: colors.shadow,
+       shadowOpacity: 0.06,
+       shadowRadius: 10,
+       elevation: 2,
+        backgroundColor: colors.white,
+        marginHorizontal: spacing.xl,
+        marginTop: spacing.md,
+        padding: spacing.lg,
+        borderRadius: radius.lg,
         alignItems: 'center'
     },
     cardUpperArea: {
@@ -342,64 +353,69 @@ const styles = StyleSheet.create({
     userInfo: {
         flexDirection: 'row',
         alignItems: 'center',
-        marginBottom: 20
+        marginBottom: spacing.xl
     },
     avatar: {
         width: 40,
         height: 40,
         borderRadius: 20,
-        backgroundColor: '#673AB7',
+        backgroundColor: colors.primary,
         alignItems: 'center',
         justifyContent: 'center'
     },
     avatarText: {
-        color: '#fff',
+        color: colors.white,
         fontWeight: 'bold'
     },
     name: {
-        fontSize: 18,
+       color: colors.deep,
+       flexShrink: 1,
+        fontSize: fontSizes.lead,
         fontWeight: '600',
         marginLeft: 15
     },
     qrWrapper: {
+       borderWidth: 1,
+       borderColor: colors.lavender,
         padding: 15,
-        backgroundColor: '#fff',
-        borderRadius: 15,
-        shadowColor: "#000",
+        backgroundColor: colors.white,
+        borderRadius: radius.lg,
+        shadowColor: colors.shadow,
         shadowOpacity: 0.1,
         shadowRadius: 5,
         elevation: 5
     },
     subText: {
-        fontSize: 12,
-        color: '#888',
+        fontSize: fontSizes.caption,
+        color: colors.hint,
         marginTop: 15,
-        marginBottom: 20,
+        marginBottom: spacing.xl,
         fontWeight: '500'
     },
     bankBox: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#EDF2F7',
-        padding: 12,
-        borderRadius: 10,
+        backgroundColor: colors.lilac,
+        padding: spacing.md,
+        borderRadius: radius.md,
         marginBottom: 10,
         width: '100%',
         justifyContent: 'center'
     },
     bankText: {
+       color: colors.primary,
         fontWeight: '700',
         marginHorizontal: 10
     },
     dropdownContainer: {
         width: '100%',
-        backgroundColor: '#FFFFFF',
+        backgroundColor: colors.white,
         borderRadius: 10,
         padding: 5,
-        marginBottom: 12,
+        marginBottom: spacing.md,
         borderWidth: 1,
-        borderColor: '#E2E8F0',
-        shadowColor: '#000',
+        borderColor: colors.line,
+        shadowColor: colors.shadow,
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.05,
         shadowRadius: 2,
@@ -409,12 +425,12 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingVertical: 12,
-        paddingHorizontal: 12,
+        paddingVertical: spacing.md,
+        paddingHorizontal: spacing.md,
         borderRadius: 8,
     },
     dropdownItemSelected: {
-        backgroundColor: '#F0F5FF',
+        backgroundColor: colors.lilac,
     },
     dropdownItemLeft: {
         flexDirection: 'row',
@@ -423,13 +439,13 @@ const styles = StyleSheet.create({
         flex: 1
     },
     dropdownItemText: {
-        fontSize: 14,
-        color: '#4A5568',
+        fontSize: fontSizes.body,
+        color: colors.muted,
         fontWeight: '500',
         flex: 1
     },
     dropdownItemTextSelected: {
-        color: '#0A58CA',
+        color: colors.primary,
         fontWeight: '600'
     },
     dropdownEmpty: {
@@ -437,12 +453,12 @@ const styles = StyleSheet.create({
         alignItems: 'center'
     },
     dropdownEmptyText: {
-        color: '#A0AEC0',
-        fontSize: 13
+        color: colors.hint,
+        fontSize: fontSizes.small
     },
     upiId: {
-        fontSize: 13,
-        color: '#666',
+        fontSize: fontSizes.small,
+        color: colors.primary,
         marginTop: 5,
         marginBottom: 5
     },
@@ -455,7 +471,7 @@ const styles = StyleSheet.create({
         width: 410,
     },
     shareableCardContainer: {
-        backgroundColor: '#EDF2F7', // Match screenshot background hue
+        backgroundColor: colors.lilac, // Match screenshot background hue
         paddingVertical: 45,
         paddingHorizontal: 25,
         alignItems: 'center',
@@ -472,24 +488,24 @@ const styles = StyleSheet.create({
         width: 46,
         height: 46,
         borderRadius: 23,
-        backgroundColor: '#1E293B',
+        backgroundColor: colors.primary,
         alignItems: 'center',
         justifyContent: 'center'
     },
     shareAvatarText: {
-        color: '#fff',
+        color: colors.white,
         fontWeight: 'bold',
-        fontSize: 20
+        fontSize: fontSizes.heading
     },
     shareName: {
         fontSize: 24,
         fontWeight: '500',
-        color: '#1E293B',
-        marginLeft: 12,
+        color: colors.deep,
+        marginLeft: spacing.md,
         textTransform: 'lowercase' // Matches your design aesthetic perfectly
     },
     whiteQRBox: {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: colors.white,
         borderRadius: 28,
         paddingVertical: 35,
         paddingHorizontal: 30,
@@ -500,14 +516,14 @@ const styles = StyleSheet.create({
         marginBottom: 25
     },
     cardUpiText: {
-        fontSize: 16,
-        color: '#4A5568',
+        fontSize: fontSizes.input,
+        color: colors.muted,
         fontWeight: '500',
         letterSpacing: 0.5
     },
     scanToPayText: {
-        fontSize: 16,
-        color: '#4A5568',
+        fontSize: fontSizes.input,
+        color: colors.muted,
         marginTop: 40,
         fontWeight: '400',
         letterSpacing: 0.3
@@ -515,55 +531,56 @@ const styles = StyleSheet.create({
 
     /* Bottom Action Buttons */
     footer: {
-        paddingHorizontal: 20,
+        paddingHorizontal: spacing.xl,
         marginTop: 30,
         marginBottom: 30
     },
     btnPrimary: {
+       minHeight: 52,
         flexDirection: 'row',
-        backgroundColor: '#0A58CA',
+        backgroundColor: colors.primary,
         padding: 18,
-        borderRadius: 30,
+        borderRadius: radius.md,
         alignItems: 'center',
         justifyContent: 'center',
         marginBottom: 15
     },
     btnPrimaryText: {
-        color: '#fff',
+        color: colors.white,
         fontWeight: '700',
-        fontSize: 16
+        fontSize: fontSizes.input
     },
     btnSecondary: {
         flexDirection: 'row',
-        backgroundColor: 'transparent',
+        backgroundColor: colors.lilac,
         padding: 18,
-        borderRadius: 30,
+        borderRadius: radius.md,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
-        borderColor: '#000'
+        borderColor: colors.lavender
     },
     btnSecondaryText: {
-        color: '#000',
+        color: colors.primary,
         fontWeight: '700',
-        fontSize: 16
+        fontSize: fontSizes.input
     },
     modalContainer: {
         flex: 1,
-        backgroundColor: 'rgba(0,0,0,0.92)',
+        backgroundColor: colors.dark,
         justifyContent: 'center',
         alignItems: 'center',
     },
     modalContent: {
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 20,
+        padding: spacing.xl,
     },
     modalQRWrapper: {
         padding: 25,
-        backgroundColor: '#fff',
+        backgroundColor: colors.white,
         borderRadius: 28,
-        shadowColor: "#000",
+        shadowColor: colors.shadow,
         shadowOffset: { width: 0, height: 20 },
         shadowOpacity: 0.6,
         shadowRadius: 30,

@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../../constants/theme';
 import React, { useState, useEffect } from 'react';
 import {
     View,
@@ -565,15 +566,15 @@ const Money = () => {
 
     return (
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor="#E9EFFC" />
+        <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 20 }}
+          contentContainerStyle={{ paddingBottom: spacing.xl }}
         >
           <ImageBackground
             source={require("../../assets/glb_pay_profile.png")}
             style={styles.headerBg}
-            imageStyle={{ resizeMode: "stretch" }}
+            imageStyle={{ opacity: 0.1, resizeMode: "stretch" }}
           >
             <View style={styles.logoHeaderContainer}>
               <Image
@@ -589,7 +590,7 @@ const Money = () => {
             <View style={styles.section}>
               {loading ? (
                 <View style={styles.loaderContainer}>
-                  <ActivityIndicator size="small" color="#1C3383" />
+                  <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={styles.loadingText}>Fetching accounts...</Text>
                 </View>
               ) : accounts.length === 0 ? (
@@ -628,7 +629,7 @@ const Money = () => {
                   style={{
                     flexDirection: "row",
                     alignItems: "center",
-                    gap: 12,
+                    gap: spacing.md,
                   }}
                 >
                   {filteredTxnList.length > 0 && (
@@ -638,13 +639,13 @@ const Money = () => {
                       style={styles.downloadBtn}
                     >
                       {downloading ? (
-                        <ActivityIndicator size="small" color="#1C3383" />
+                        <ActivityIndicator size="small" color={colors.primary} />
                       ) : (
                         <>
                           <Ionicons
                             name="download-outline"
                             size={18}
-                            color="#1C3383"
+                            color={colors.primary}
                           />
                           <Text style={styles.downloadBtnText}>PDF</Text>
                         </>
@@ -691,7 +692,7 @@ const Money = () => {
 
               {loadingTxn ? (
                 <View style={styles.loaderContainer}>
-                  <ActivityIndicator size="small" color="#1C3383" />
+                  <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={styles.loadingText}>Loading statements...</Text>
                 </View>
               ) : visibleTransactions.length === 0 ? (
@@ -714,14 +715,14 @@ const Money = () => {
                       <View
                         style={[
                           styles.avatar,
-                          { backgroundColor: isCredit ? "#00C853" : "#1C3383" },
+                          { backgroundColor: isCredit ? colors.success : colors.primary },
                         ]}
                       >
                         <Text
                           style={{
-                            color: "#fff",
+                            color: colors.white,
                             fontWeight: "bold",
-                            fontSize: 16,
+                            fontSize: fontSizes.input,
                           }}
                         >
                           {displayName ? displayName[0].toUpperCase() : "T"}
@@ -738,7 +739,7 @@ const Money = () => {
                       <Text
                         style={[
                           styles.historyAmount,
-                          { color: isCredit ? "#00C853" : "#1C3383" },
+                          { color: isCredit ? colors.success : colors.primary },
                         ]}
                       >
                         {isCredit ? `+ ₹${item.amount}` : `₹${item.amount}`}
@@ -907,48 +908,48 @@ const Money = () => {
 };
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#E9EFFC' },
-    headerBg: { width: width, height: 160, justifyContent: 'flex-end', padding: 20 },
+    container: { flex: 1, backgroundColor: colors.paper },
+    headerBg: { backgroundColor: colors.deep, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, overflow: 'hidden', width: width, height: 138, justifyContent: 'flex-end', padding: spacing.xl },
     logoHeaderContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-    headerLogo: { width: 40, height: 40, borderRadius: 8, marginRight: 12, resizeMode: 'contain' },
-    headerTitle: { fontSize: 32, fontWeight: 'bold', color: '#000' },
-    content: { paddingHorizontal: 20, marginTop: 10 },
+    headerLogo: { backgroundColor: colors.white, width: 40, height: 40, borderRadius: radius.md, marginRight: spacing.md, resizeMode: 'contain' },
+    headerTitle: { fontSize: fontSizes.title, fontWeight: '700', color: colors.white},
+    content: { paddingHorizontal: spacing.lg, marginTop: spacing.lg},
 
-    section: { backgroundColor: '#E9F0FD', borderRadius: 20, padding: 20, marginBottom: 20, borderWidth: 1, borderColor: '#E0E0E0' },
-    historySection: { backgroundColor: '#E9F0FD', padding: 20, borderRadius: 20, borderWidth: 1, borderColor: '#E0E0E0' },
+    section: { paddingBottom: 0, shadowColor: colors.shadow, shadowOpacity: 0.06, shadowRadius: 10, elevation: 2, backgroundColor: colors.white, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.xl, borderWidth: 1, borderColor: colors.line},
+    historySection: { shadowColor: colors.shadow, shadowOpacity: 0.06, shadowRadius: 10, elevation: 2, backgroundColor: colors.white, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line},
 
     bankItem: { flexDirection: 'row', alignItems: 'center', marginBottom: 25 },
-    bankLogoImage: { width: 50, height: 50, borderRadius: 25, marginRight: 15, resizeMode: 'contain', borderWidth: 1, borderColor: '#E0E0E0' },
-    bankName: { fontWeight: '800', fontSize: 18 },
-    accountType: { color: '#555', fontSize: 16, marginTop: 4 },
-    checkBalance: { color: '#1C3383', fontSize: 16, fontWeight: '700' },
+    bankLogoImage: { width: 50, height: 50, borderRadius: 25, marginRight: 15, resizeMode: 'contain', borderWidth: 1, borderColor: colors.line },
+    bankName: { color: colors.deep, fontWeight: '800', fontSize: fontSizes.input},
+    accountType: { color: colors.muted, fontSize: fontSizes.small, marginTop: spacing.xs },
+    checkBalance: { color: colors.primary, fontSize: fontSizes.small, fontWeight: '700' },
 
     historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
-    sectionTitle: { fontSize: 20, fontWeight: '800' },
-    seeAll: { color: '#1C3383', fontWeight: '700', fontSize: 16 },
+    sectionTitle: { color: colors.deep, fontSize: fontSizes.lead, fontWeight: '800' },
+    seeAll: { color: colors.primary, fontWeight: '700', fontSize: fontSizes.input },
 
     downloadBtn: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#E8F0FE',
-        paddingHorizontal: 12,
+        backgroundColor: colors.peach,
+        paddingHorizontal: spacing.md,
         paddingVertical: 6,
         borderRadius: 20,
         borderWidth: 1,
-        borderColor: '#1C3383',
-        gap: 4
+        borderColor: colors.peach,
+        gap: spacing.xs
     },
     downloadBtnText: {
-        color: '#1C3383',
+        color: colors.primary,
         fontWeight: '700',
-        fontSize: 12
+        fontSize: fontSizes.caption
     },
 
-    filterContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20, backgroundColor: '#E2EAF8', borderRadius: 10, padding: 4 },
-    filterTab: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 8 },
-    activeFilterTab: { backgroundColor: '#FFF', elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2 },
-    filterTabText: { fontSize: 13, fontWeight: '600', color: '#64748B' },
-    activeFilterTabText: { color: '#1C3383', fontWeight: '700' },
+    filterContainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xl, backgroundColor: colors.line, borderRadius: 10, padding: spacing.xs },
+    filterTab: { flex: 1, paddingVertical: spacing.sm, alignItems: 'center', borderRadius: 8 },
+    activeFilterTab: { borderRadius: radius.pill, backgroundColor: colors.primary, elevation: 2, shadowColor: colors.shadow, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2 },
+    filterTabText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.muted },
+    activeFilterTabText: { color: colors.white, fontWeight: '700' },
 
     historyItem: {
         flexDirection: 'row',
@@ -958,15 +959,15 @@ const styles = StyleSheet.create({
         paddingHorizontal: 5,
         borderRadius: 8,
     },
-    avatar: { width: 45, height: 45, borderRadius: 22.5, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E0E0E0' },
-    historyName: { fontWeight: '700', fontSize: 17 },
-    historyDate: { color: '#777', fontSize: 15, marginTop: 2 },
+    avatar: { width: 45, height: 45, borderRadius: 22.5, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line },
+    historyName: { color: colors.ink, fontWeight: '700', fontSize: fontSizes.body},
+    historyDate: { color: colors.muted, fontSize: fontSizes.caption, marginTop: 2 },
     historyAmount: { fontWeight: '800', fontSize: 17 },
 
-    loaderContainer: { padding: 20, alignItems: 'center', justifyContent: 'center' },
-    loadingText: { marginTop: 10, color: '#555', fontSize: 14, fontWeight: '500' },
-    emptyContainer: { padding: 20, alignItems: 'center', justifyContent: 'center' },
-    emptyText: { color: '#888', fontSize: 15, fontWeight: '500' },
+    loaderContainer: { padding: spacing.xl, alignItems: 'center', justifyContent: 'center' },
+    loadingText: { marginTop: 10, color: colors.muted, fontSize: fontSizes.body, fontWeight: '500' },
+    emptyContainer: { padding: spacing.xl, alignItems: 'center', justifyContent: 'center' },
+    emptyText: { color: colors.hint, fontSize: fontSizes.medium, fontWeight: '500' },
 
     pinScreen: { flex: 1, backgroundColor: '#EEF2F7' },
     pinHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 12 },

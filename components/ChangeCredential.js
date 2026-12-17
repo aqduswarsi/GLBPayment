@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform,
@@ -33,7 +34,7 @@ function PasswordField({ label, value, onChangeText, current, disabled, pin }) {
           onPress={() => setVisible(!visible)}
           style={styles.eye}
         >
-          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={22} color="#495574" />
+          <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
         </TouchableOpacity>
       </View>
     </View>
@@ -157,21 +158,21 @@ export default function ChangeCredential({ pin = false }) {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
             <TouchableOpacity onPress={goBack} accessibilityLabel="Back" accessibilityRole="button" hitSlop={10}>
-              <Ionicons name="arrow-back" size={26} color="#1C3383" />
+              <Ionicons name="arrow-back" size={26} color={colors.primary} />
             </TouchableOpacity>
             <Text style={styles.title}>{title}</Text>
           </View>
           <Text style={styles.note}>{pin
             ? 'Your MPIN is the 4-digit UPI PIN for the selected account.'
             : 'This changes your login password. Your UPI PIN stays the same.'}</Text>
-          {pin && !accounts && <ActivityIndicator color="#1C3383" />}
+          {pin && !accounts && <ActivityIndicator color={colors.primary} />}
           {pin && accounts?.length === 0 && <Text style={styles.label}>Activate UPI on a bank account first.</Text>}
           {pin && accounts?.map(({ saving_number: number, branch }) => (
             <TouchableOpacity key={number} accessibilityRole="radio"
               accessibilityState={{ checked: number === accountNumber }}
               disabled={saving} onPress={() => selectAccount(number)}
               style={[styles.row, styles.field, { padding: 14, gap: 10 }]}>
-              <Ionicons name={number === accountNumber ? 'radio-button-on' : 'radio-button-off'} size={22} color="#1C3383" />
+              <Ionicons name={number === accountNumber ? 'radio-button-on' : 'radio-button-off'} size={22} color={colors.primary} />
               <Text style={{ flex: 1 }}>{branch || 'GLB Pay Savings'} •••• {String(number).slice(-4)}</Text>
             </TouchableOpacity>
           ))}
@@ -180,7 +181,7 @@ export default function ChangeCredential({ pin = false }) {
             <PasswordField pin={pin} label={`New ${label}`} value={password} onChangeText={setPassword} disabled={saving} />
             <PasswordField pin={pin} label={`Confirm new ${label}`} value={confirmation} onChangeText={setConfirmation} disabled={saving} />
             <TouchableOpacity accessibilityRole="button" disabled={saving} style={styles.button} onPress={submit}>
-              {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{title}</Text>}
+              {saving ? <ActivityIndicator color={colors.white} /> : <Text style={styles.buttonText}>{title}</Text>}
             </TouchableOpacity>
           </View>}
         </ScrollView>
@@ -190,16 +191,16 @@ export default function ChangeCredential({ pin = false }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#F5F7FC' },
-  content: { padding: 22 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  title: { fontSize: 22, fontWeight: '700', color: '#1C3383' },
-  note: { color: '#495574', lineHeight: 21, marginVertical: 20 },
-  field: { marginBottom: 18 },
-  label: { color: '#182449', fontWeight: '600', marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: '#CCD4E6', borderRadius: 12 },
-  input: { flex: 1, padding: 14, minHeight: 52, fontSize: 16, color: '#182449' },
+  screen: { flex: 1, backgroundColor: colors.white},
+  content: { padding: spacing.xl},
+  header: { paddingVertical: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  title: { fontSize: fontSizes.title, fontWeight: '700', color: colors.deep},
+  note: { backgroundColor: colors.peach, padding: spacing.lg, borderRadius: radius.md, marginTop: spacing.sm, marginBottom: spacing.xxl, color: colors.primary, lineHeight: 21, marginVertical: spacing.xl },
+  field: { marginBottom: spacing.xl},
+  label: { fontSize: fontSizes.body, color: colors.deep, fontWeight: '600', marginBottom: spacing.sm },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.stroke, borderRadius: radius.md},
+  input: { flex: 1, padding: 14, minHeight: 52, fontSize: fontSizes.input, color: colors.ink },
   eye: { padding: 14 },
-  button: { backgroundColor: '#1C3383', borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 10 },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  button: { minHeight: 52, backgroundColor: colors.primary, borderRadius: radius.md, padding: spacing.lg, alignItems: 'center', marginTop: 10 },
+  buttonText: { color: colors.white, fontSize: fontSizes.input, fontWeight: '700' },
 });

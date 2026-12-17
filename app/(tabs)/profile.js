@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../../constants/theme';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ImageBackground, Dimensions, Alert } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -132,7 +133,7 @@ const Profile = () => {
         <ImageBackground
           source={require('../../assets/glb_pay_profile.png')}
           style={styles.headerBg}
-          imageStyle={{ resizeMode: 'stretch' }}
+          imageStyle={{ opacity: 0.1, resizeMode: 'stretch' }}
         >
           <View style={styles.headerOverlay}>
             <View style={{ flex: 1 }}>
@@ -142,7 +143,7 @@ const Profile = () => {
               <View style={styles.upiRow}>
                 <Text style={styles.upiId}>GLB  ID: {upiId}</Text>
                 <TouchableOpacity onPress={handleCopyUpi} style={styles.copyBtn} activeOpacity={0.7}>
-                  <Ionicons name={isCopied ? "checkmark-circle" : "copy-outline"} size={18} color={isCopied ? "#2E7D32" : "#004A99"} />
+                  <Ionicons name={isCopied ? "checkmark-circle" : "copy-outline"} size={18} color={isCopied ? colors.accent : colors.white} />
                   {isCopied && <Text style={styles.copiedText}>Copied</Text>}
                 </TouchableOpacity>
               </View>
@@ -157,7 +158,7 @@ const Profile = () => {
                 onPress={() => router.push('/qr')}
                 activeOpacity={0.8}
               >
-                <MaterialCommunityIcons name="qrcode" size={20} color="#fff" />
+                <MaterialCommunityIcons name="qrcode" size={20} color={colors.white} />
               </TouchableOpacity>
             </View>
           </View>
@@ -177,7 +178,7 @@ const Profile = () => {
                 activeOpacity={0.7}
               >
                 <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="bank" size={28} color="#004A99" />
+                  <MaterialCommunityIcons name="bank" size={28} color={colors.primary} />
                 </View>
                 <Text style={styles.paymentLabel}>Bank Account</Text>
               </TouchableOpacity>
@@ -189,7 +190,7 @@ const Profile = () => {
                 activeOpacity={0.7}
               >
                 <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="credit-card" size={28} color="#004A99" />
+                  <MaterialCommunityIcons name="credit-card" size={28} color={colors.primary} />
                 </View>
                 <Text style={styles.paymentLabel}>Credit Card</Text>
               </TouchableOpacity>
@@ -201,7 +202,7 @@ const Profile = () => {
                 activeOpacity={0.7}
               >
                 <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="card" size={28} color="#004A99" />
+                  <MaterialCommunityIcons name="card" size={28} color={colors.primary} />
                 </View>
                 <Text style={styles.paymentLabel}>Debit Card</Text>
               </TouchableOpacity>
@@ -213,7 +214,7 @@ const Profile = () => {
                 activeOpacity={0.7}
               >
                 <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="lightning-bolt" size={28} color="#004A99" />
+                  <MaterialCommunityIcons name="lightning-bolt" size={28} color={colors.primary} />
                 </View>
                 <Text style={styles.paymentLabel}>GLB  Lite</Text>
               </TouchableOpacity>
@@ -225,7 +226,7 @@ const Profile = () => {
                 activeOpacity={0.7}
               >
                 <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="bank-transfer" size={28} color="#004A99" />
+                  <MaterialCommunityIcons name="bank-transfer" size={28} color={colors.primary} />
                 </View>
                 <Text style={styles.paymentLabel}>Net Banking</Text>
               </TouchableOpacity>
@@ -237,7 +238,7 @@ const Profile = () => {
                 activeOpacity={0.7}
               >
                 <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="wallet" size={28} color="#004A99" />
+                  <MaterialCommunityIcons name="wallet" size={28} color={colors.primary} />
                 </View>
                 <Text style={styles.paymentLabel}>Wallet</Text>
               </TouchableOpacity>
@@ -309,12 +310,12 @@ const Profile = () => {
                 }}
                 activeOpacity={0.7}
               >
-                <MaterialCommunityIcons name={item.icon} size={24} color="#000" />
+                <MaterialCommunityIcons name={item.icon} size={23} color={colors.primary} />
                 <View style={{ flex: 1, marginLeft: 15 }}>
                   <Text style={styles.itemLabel}>{item.label}</Text>
                   {item.sub && <Text style={styles.itemSub}>{item.sub}</Text>}
                 </View>
-                <Ionicons name="chevron-forward" size={20} color="#666" />
+                <Ionicons name="chevron-forward" size={20} color={colors.muted} />
               </TouchableOpacity>
             ))}
           </View>
@@ -325,7 +326,7 @@ const Profile = () => {
             onPress={handleLogout}
             activeOpacity={0.8}
           >
-            <MaterialCommunityIcons name="logout" size={22} color="#D32F2F" />
+            <MaterialCommunityIcons name="logout" size={22} color={colors.danger} />
             <Text style={styles.logoutText}>Logout</Text>
           </TouchableOpacity>
 
@@ -336,27 +337,27 @@ const Profile = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#E9F0FD' },
-  headerBg: { width: width, height: 210, justifyContent: 'center' },
-  headerOverlay: { flexDirection: 'row', alignItems: 'center', padding: 20, marginTop: 30 },
+  container: { flex: 1, backgroundColor: colors.paper },
+  headerBg: { backgroundColor: colors.deep, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, overflow: 'hidden', width: width, height: 210, justifyContent: 'center' },
+  headerOverlay: { flexDirection: 'row', alignItems: 'center', padding: spacing.xl, marginTop: 30 },
 
-  userName: { fontSize: 28, fontWeight: '900', color: '#000' },
+  userName: { fontSize: fontSizes.display, fontWeight: '700', color: colors.white},
 
   upiRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginVertical: 5,
   },
-  upiId: { fontSize: 16, fontWeight: '600', color: '#333' },
+  upiId: { flexShrink: 1, fontSize: fontSizes.body, fontWeight: '600', color: colors.lavender},
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: 8,
+    marginLeft: spacing.sm,
     padding: 2,
   },
   copiedText: {
-    fontSize: 12,
-    color: '#2E7D32',
+    fontSize: fontSizes.caption,
+    color: colors.accent,
     fontWeight: 'bold',
     marginLeft: 3,
   },
@@ -365,16 +366,16 @@ const styles = StyleSheet.create({
     width: 65,
     height: 65,
     borderRadius: 32.5,
-    backgroundColor: '#5E35B1',
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 10,
     borderWidth: 2,
-    borderColor: '#fff',
+    borderColor: colors.white,
     position: 'relative'
   },
   avatarText: {
-    color: '#fff',
+    color: colors.deep,
     fontSize: 28,
     fontWeight: 'bold',
     textAlign: 'center',
@@ -386,36 +387,40 @@ const styles = StyleSheet.create({
     position: 'absolute',
     bottom: -4,
     right: -4,
-    backgroundColor: '#004A99',
+    backgroundColor: colors.primary,
     borderRadius: 12,
     width: 24,
     height: 24,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#fff',
-    shadowColor: '#000',
+    borderColor: colors.white,
+    shadowColor: colors.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 4,
   },
 
-  content: { padding: 20 },
+  content: { padding: spacing.lg},
 
   paymentSection: {
-    backgroundColor: '#fff',
-    padding: 20,
-    borderRadius: 20,
-    marginBottom: 20,
+     shadowColor: colors.shadow,
+     shadowOpacity: 0.06,
+     shadowRadius: 10,
+     elevation: 2,
+    backgroundColor: colors.white,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    marginBottom: spacing.xl,
     borderWidth: 1,
-    borderColor: '#E0E0E0'
+    borderColor: colors.line
   },
   sectionTitle: {
     fontWeight: 'bold',
-    fontSize: 16,
+    fontSize: fontSizes.lead,
     marginBottom: 15,
-    color: '#000'
+    color: colors.deep
   },
   paymentGrid: {
     flexDirection: 'row',
@@ -430,44 +435,48 @@ const styles = StyleSheet.create({
   paymentIconBg: {
     width: 50,
     height: 50,
-    borderRadius: 25,
-    backgroundColor: '#E8F0FE',
+    borderRadius: radius.md,
+    backgroundColor: colors.lilac,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
     borderWidth: 1,
-    borderColor: '#E0E0E0'
+    borderColor: colors.line
   },
   paymentLabel: {
     fontSize: 11,
     textAlign: 'center',
     fontWeight: '600',
-    color: '#000'
+    color: colors.ink
   },
 
   listContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
+     shadowColor: colors.shadow,
+     shadowOpacity: 0.06,
+     shadowRadius: 10,
+     elevation: 2,
+    backgroundColor: colors.white,
+    borderRadius: radius.lg,
     paddingHorizontal: 15,
     borderWidth: 1,
-    borderColor: '#E0E0E0'
+    borderColor: colors.line
   },
   listItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 18,
+    paddingVertical: spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0'
+    borderBottomColor: colors.line
   },
 
   itemLabel: {
     fontWeight: '600',
-    fontSize: 15,
-    color: '#000'
+    fontSize: fontSizes.medium,
+    color: colors.deep
   },
   itemSub: {
-    fontSize: 13,
-    color: '#666',
+    fontSize: fontSizes.small,
+    color: colors.muted,
     marginTop: 2
   },
 
@@ -476,19 +485,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFEBEE',
+    backgroundColor: colors.blush,
     borderWidth: 1,
-    borderColor: '#FFCDD2',
+    borderColor: colors.blush,
     paddingVertical: 14,
     borderRadius: 15,
-    marginTop: 20,
+    marginTop: spacing.xl,
     marginBottom: 30,
   },
   logoutText: {
-    color: '#D32F2F',
+    color: colors.danger,
     fontWeight: 'bold',
-    fontSize: 16,
-    marginLeft: 8,
+    fontSize: fontSizes.input,
+    marginLeft: spacing.sm,
   },
 });
 

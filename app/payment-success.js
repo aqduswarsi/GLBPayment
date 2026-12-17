@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useEffect, useRef } from 'react';
 import {
     View,
@@ -66,7 +67,7 @@ const PaymentSuccessScreen = () => {
                     {/* Yahan par pulse animation lagayi hai green ring par */}
                     <Animated.View style={[styles.iconOutlineRing, { transform: [{ scale: scaleAnim }] }]}>
                         <View style={styles.iconInnerCircle}>
-                            <Ionicons name="checkmark-done" size={48} color="#FFF" />
+                            <Ionicons name="checkmark-done" size={48} color={colors.white} />
                         </View>
                     </Animated.View>
 
@@ -89,8 +90,8 @@ const PaymentSuccessScreen = () => {
                     {/* 1. DEBITED NODE */}
                     <View style={styles.flowRow}>
                         <View style={styles.leftTimelineAxis}>
-                            <View style={[styles.timelineDot, { backgroundColor: '#FF3B30' }]}>
-                                <Ionicons name="arrow-up-outline" size={14} color="#FFF" />
+                            <View style={[styles.timelineDot, { backgroundColor: colors.danger }]}>
+                                <Ionicons name="arrow-up-outline" size={14} color={colors.white} />
                             </View>
                             <View style={styles.timelineLineLink} />
                         </View>
@@ -105,8 +106,8 @@ const PaymentSuccessScreen = () => {
                     {/* 2. SECURE INTERMEDIARY NODE */}
                     <View style={styles.flowRow}>
                         <View style={styles.leftTimelineAxis}>
-                            <View style={[styles.timelineDot, { backgroundColor: '#1C3383' }]}>
-                                <Ionicons name="shield-checkmark" size={12} color="#FFF" />
+                            <View style={[styles.timelineDot, { backgroundColor: colors.primary }]}>
+                                <Ionicons name="shield-checkmark" size={12} color={colors.white} />
                             </View>
                             <View style={styles.timelineLineLink} />
                         </View>
@@ -120,8 +121,8 @@ const PaymentSuccessScreen = () => {
                     {/* 3. CREDITED NODE */}
                     <View style={[styles.flowRow, { marginBottom: 5 }]}>
                         <View style={styles.leftTimelineAxis}>
-                            <View style={[styles.timelineDot, { backgroundColor: '#00C853' }]}>
-                                <Ionicons name="arrow-down-outline" size={14} color="#FFF" />
+                            <View style={[styles.timelineDot, { backgroundColor: colors.success }]}>
+                                <Ionicons name="arrow-down-outline" size={14} color={colors.white} />
                             </View>
                         </View>
                         <View style={styles.flowContentBlock}>
@@ -150,7 +151,7 @@ const PaymentSuccessScreen = () => {
 
                 {/* --- BRAND FOOTER --- */}
                 <View style={styles.secureBrandingWrapper}>
-                    <Ionicons name="shield-checkmark" size={16} color="#777" />
+                    <Ionicons name="shield-checkmark" size={16} color={colors.muted} />
                     <Text style={styles.secureBrandingText}>100% Encrypted Payment via GLB Pay</Text>
                 </View>
 
@@ -170,53 +171,53 @@ const PaymentSuccessScreen = () => {
 };
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#F8FAFC' },
+    container: { flex: 1, backgroundColor: colors.paper },
     scrollContainer: { paddingBottom: 130, alignItems: 'center' },
 
     // Header Style
-    successHeaderCard: { width: '100%', backgroundColor: '#FFF', borderBottomLeftRadius: 36, borderBottomRightRadius: 36, paddingTop: Platform.OS === 'ios' ? 20 : 50, paddingBottom: 35, alignItems: 'center', elevation: 3, shadowColor: '#1C3383', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.05, shadowRadius: 10 },
-    iconOutlineRing: { width: 96, height: 96, borderRadius: 48, backgroundColor: '#E8F8EE', justifyContent: 'center', alignItems: 'center', marginBottom: 14 },
-    iconInnerCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#00C853', justifyContent: 'center', alignItems: 'center', elevation: 4, shadowColor: '#00C853', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 5 },
-    successHeadingText: { fontSize: 23, fontWeight: '700', color: '#1E293B', letterSpacing: 0.2 },
-    dateTimeText: { fontSize: 13, color: '#64748B', marginTop: 5, fontWeight: '500' },
-    amountContainer: { flexDirection: 'row', alignItems: 'baseline', marginTop: 20, backgroundColor: '#F1F5F9', paddingHorizontal: 26, paddingVertical: 12, borderRadius: 20 },
-    currencyLabel: { fontSize: 24, fontWeight: '700', color: '#1C3383', marginRight: 3 },
-    amountValueText: { fontSize: 34, fontWeight: '800', color: '#1C3383', letterSpacing: 0.3 },
+    successHeaderCard: { width: '100%', backgroundColor: colors.deep, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, paddingTop: Platform.OS === 'ios' ? 20 : 50, paddingBottom: 35, alignItems: 'center', elevation: 3, shadowColor: colors.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.05, shadowRadius: 10 },
+    iconOutlineRing: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.glass, justifyContent: 'center', alignItems: 'center', marginBottom: 14 },
+    iconInnerCircle: { borderWidth: 2, borderColor: colors.mint, width: 72, height: 72, borderRadius: 36, backgroundColor: colors.success, justifyContent: 'center', alignItems: 'center', elevation: 4, shadowColor: colors.success, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 5 },
+    successHeadingText: { fontSize: fontSizes.title, fontWeight: '700', color: colors.white, letterSpacing: 0.2 },
+    dateTimeText: { fontSize: fontSizes.small, color: colors.lavender, marginTop: 5, fontWeight: '500' },
+    amountContainer: { flexDirection: 'row', alignItems: 'baseline', marginTop: spacing.xl, backgroundColor: colors.primary, paddingHorizontal: 26, paddingVertical: spacing.md, borderRadius: radius.lg},
+    currencyLabel: { fontSize: 24, fontWeight: '700', color: colors.accent, marginRight: 3 },
+    amountValueText: { fontSize: fontSizes.hero, fontWeight: '800', color: colors.white, letterSpacing: 0.3 },
 
     // Money Movement Flow Card Styles
-    flowCardWrapper: { width: width * 0.92, backgroundColor: '#FFF', borderRadius: 24, marginTop: 20, padding: 20, elevation: 2, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 6 },
-    sectionTitle: { fontSize: 13, fontWeight: '700', color: '#64748B', letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: 12 },
-    dividerLine: { height: 1, backgroundColor: '#F1F5F9', marginBottom: 18 },
+    flowCardWrapper: { borderWidth: 1, borderColor: colors.line, width: width * 0.92, backgroundColor: colors.white, borderRadius: radius.lg, marginTop: spacing.xl, padding: spacing.xl, elevation: 2, shadowColor: colors.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 10},
+    sectionTitle: { fontSize: fontSizes.small, fontWeight: '700', color: colors.primary, letterSpacing: 0.8, textTransform: 'uppercase', marginBottom: spacing.md },
+    dividerLine: { height: 1, backgroundColor: colors.paper, marginBottom: 18 },
 
-    flowRow: { flexDirection: 'row', width: '100%', marginBottom: 16 },
-    leftTimelineAxis: { alignItems: 'center', width: 24, marginRight: 16 },
+    flowRow: { flexDirection: 'row', width: '100%', marginBottom: spacing.lg },
+    leftTimelineAxis: { alignItems: 'center', width: 24, marginRight: spacing.lg },
     timelineDot: { width: 24, height: 24, borderRadius: 12, justifyContent: 'center', alignItems: 'center', zIndex: 2 },
-    timelineLineLink: { width: 2, position: 'absolute', top: 24, bottom: -20, backgroundColor: '#E2E8F0', zIndex: 1 },
+    timelineLineLink: { width: 2, position: 'absolute', top: 24, bottom: -20, backgroundColor: colors.lavender, zIndex: 1 },
 
     flowContentBlock: { flex: 1, justifyContent: 'center' },
-    flowLabelTextText: { fontSize: 10, fontWeight: '700', color: '#94A3B8', letterSpacing: 0.5 },
-    flowAccountTitle: { fontSize: 15, fontWeight: '700', color: '#1E293B', marginTop: 1 },
-    flowSubText: { fontSize: 12, color: '#64748B', marginTop: 1 },
+    flowLabelTextText: { fontSize: fontSizes.micro, fontWeight: '700', color: colors.hint, letterSpacing: 0.5 },
+    flowAccountTitle: { fontSize: fontSizes.medium, fontWeight: '700', color: colors.ink, marginTop: 1 },
+    flowSubText: { fontSize: fontSizes.caption, color: colors.muted, marginTop: 1 },
 
-    debitAmountText: { fontSize: 14, fontWeight: '700', color: '#FF3B30', alignSelf: 'center' },
-    creditAmountText: { fontSize: 14, fontWeight: '700', color: '#00C853', alignSelf: 'center' },
+    debitAmountText: { fontSize: fontSizes.body, fontWeight: '700', color: colors.danger, alignSelf: 'center' },
+    creditAmountText: { fontSize: fontSizes.body, fontWeight: '700', color: colors.success, alignSelf: 'center' },
 
     // Metadata Summary Box
-    detailsCardWrapper: { width: width * 0.92, backgroundColor: '#FFF', borderRadius: 20, marginTop: 16, paddingHorizontal: 20, paddingVertical: 14, elevation: 1, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.02, shadowRadius: 4 },
-    flatRowInfo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8 },
-    flatLabel: { fontSize: 13, color: '#64748B', fontWeight: '500' },
-    flatValue: { fontSize: 13, color: '#334155', fontWeight: '600' },
-    statusPillBadge: { backgroundColor: '#E8F8EE', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 8 },
-    statusPillText: { fontSize: 11, color: '#00C853', fontWeight: '700', letterSpacing: 0.5 },
+    detailsCardWrapper: { borderWidth: 1, borderColor: colors.line, width: width * 0.92, backgroundColor: colors.white, borderRadius: radius.lg, marginTop: spacing.lg, paddingHorizontal: spacing.xl, paddingVertical: 14, elevation: 2, shadowColor: colors.shadow, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 10},
+    flatRowInfo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: spacing.sm },
+    flatLabel: { fontSize: fontSizes.small, color: colors.muted, fontWeight: '500' },
+    flatValue: { fontSize: fontSizes.small, color: colors.ink, fontWeight: '600' },
+    statusPillBadge: { backgroundColor: colors.mint, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: 8 },
+    statusPillText: { fontSize: 11, color: colors.success, fontWeight: '700', letterSpacing: 0.5 },
 
     // Secure Badge
     secureBrandingWrapper: { flexDirection: 'row', alignItems: 'center', marginTop: 30, opacity: 0.6 },
-    secureBrandingText: { fontSize: 12, color: '#475569', fontWeight: '500', marginLeft: 6 },
+    secureBrandingText: { fontSize: fontSizes.caption, color: colors.muted, fontWeight: '500', marginLeft: 6 },
 
     // Action Button Fixed Bottom
-    actionFixedBottomContainer: { position: 'absolute', bottom: 0, width: '100%', backgroundColor: '#FFF', paddingHorizontal: 20, paddingTop: 14, paddingBottom: Platform.OS === 'ios' ? 30 : 20, borderTopWidth: 1, borderTopColor: '#F1F5F9' },
-    doneActionButton: { backgroundColor: '#1C3383', paddingVertical: 15, borderRadius: 16, justifyContent: 'center', alignItems: 'center', elevation: 2 },
-    doneActionText: { color: '#FFF', fontSize: 16, fontWeight: '700', letterSpacing: 0.3 }
+    actionFixedBottomContainer: { position: 'absolute', bottom: 0, width: '100%', backgroundColor: colors.white, paddingHorizontal: spacing.xl, paddingTop: 14, paddingBottom: Platform.OS === 'ios' ? 30 : 20, borderTopWidth: 1, borderTopColor: colors.paper },
+    doneActionButton: { minHeight: 52, backgroundColor: colors.primary, paddingVertical: 15, borderRadius: radius.md, justifyContent: 'center', alignItems: 'center', elevation: 2 },
+    doneActionText: { color: colors.white, fontSize: fontSizes.input, fontWeight: '700', letterSpacing: 0.3 }
 });
  
 export default PaymentSuccessScreen;

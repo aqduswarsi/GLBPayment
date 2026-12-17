@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useState, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, SafeAreaView, Animated, Easing, Dimensions, Platform, ActivityIndicator } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -61,7 +62,7 @@ const ScanNow = () => {
         return (
             <View style={styles.centerContainer}>
                 <View style={styles.loadingContainer}>
-                    <Ionicons name="scan-outline" size={50} color="#1C3383" />
+                    <Ionicons name="scan-outline" size={50} color={colors.accent} />
                     <Text style={styles.loadingText}>Loading Camera...</Text>
                 </View>
             </View>
@@ -72,7 +73,7 @@ const ScanNow = () => {
         return (
             <View style={styles.centerContainer}>
                 <View style={styles.permissionBox}>
-                    <Ionicons name="camera" size={50} color="#1C3383" />
+                    <Ionicons name="camera" size={50} color={colors.primary} />
                     <Text style={styles.permissionTitle}>Camera Access Required</Text>
                     <Text style={styles.permissionText}>
                         We need camera permission to scan QR codes
@@ -226,8 +227,10 @@ const ScanNow = () => {
                                     <View style={styles.scanLineGradient} />
                                 </Animated.View>
                             </View>
-                            <Text style={styles.instruction}>Place QR code inside frame</Text>
-                            <Text style={styles.zoomInstruction}>Pinch to zoom</Text>
+                            <View style={styles.scanHint}>
+                                <Text style={styles.instruction}>Place QR code inside frame</Text>
+                                <Text style={styles.zoomInstruction}>Pinch to zoom</Text>
+                            </View>
                         </View>
 
                         {/* Bottom Controls */}
@@ -235,7 +238,7 @@ const ScanNow = () => {
                             {/* Close Button */}
                             <TouchableOpacity style={styles.controlBtn} onPress={() => router.back()}>
                                 <View style={styles.controlIconBg}>
-                                    <Ionicons name="close" size={28} color="#fff" />
+                                    <Ionicons name="close" size={28} color={colors.white} />
                                 </View>
                                 <Text style={styles.controlLabel}>Close</Text>
                             </TouchableOpacity>
@@ -243,7 +246,7 @@ const ScanNow = () => {
                             {/* Flash Button */}
                             <TouchableOpacity style={styles.controlBtn} onPress={toggleFlash}>
                                 <View style={[styles.controlIconBg, flashOn && styles.flashActive]}>
-                                    <Ionicons name={flashOn ? "flash" : "flash-outline"} size={28} color="#fff" />
+                                    <Ionicons name={flashOn ? "flash" : "flash-outline"} size={28} color={colors.white} />
                                 </View>
                                 <Text style={styles.controlLabel}>{flashOn ? 'Flash ON' : 'Flash OFF'}</Text>
                             </TouchableOpacity>
@@ -252,9 +255,9 @@ const ScanNow = () => {
                             <TouchableOpacity style={styles.controlBtn} onPress={openGallery} disabled={isProcessing}>
                                 <View style={[styles.controlIconBg, isProcessing && styles.processingBtn]}>
                                     {isProcessing ? (
-                                        <ActivityIndicator size="small" color="#fff" />
+                                        <ActivityIndicator size="small" color={colors.white} />
                                     ) : (
-                                        <Ionicons name="images-outline" size={28} color="#fff" />
+                                        <Ionicons name="images-outline" size={28} color={colors.white} />
                                     )}
                                 </View>
                                 <Text style={styles.controlLabel}>
@@ -265,7 +268,7 @@ const ScanNow = () => {
                             {/* My QR Button */}
                             <TouchableOpacity style={styles.controlBtn} onPress={() => router.push('/qr')}>
                                 <View style={styles.controlIconBg}>
-                                    <Ionicons name="qr-code-outline" size={28} color="#fff" />
+                                    <Ionicons name="qr-code-outline" size={28} color={colors.white} />
                                 </View>
                                 <Text style={styles.controlLabel}>My QR</Text>
                             </TouchableOpacity>
@@ -273,7 +276,7 @@ const ScanNow = () => {
                             {/* Rescan Button */}
                             {scanned && (
                                 <TouchableOpacity style={styles.rescanBtn} onPress={() => setScanned(false)}>
-                                    <Ionicons name="refresh-outline" size={24} color="#fff" />
+                                    <Ionicons name="refresh-outline" size={24} color={colors.white} />
                                     <Text style={styles.rescanText}>Scan Again</Text>
                                 </TouchableOpacity>
                             )}
@@ -287,9 +290,9 @@ const ScanNow = () => {
 };
 
 const styles = StyleSheet.create({
-    container: { 
-        flex: 1, 
-        backgroundColor: '#000' 
+    container: {
+        flex: 1,
+        backgroundColor: colors.camera
     },
 
     screen: {
@@ -299,224 +302,240 @@ const styles = StyleSheet.create({
     cameraPreview: {
         flex: 1
     },
-    
-    centerContainer: { 
-        flex: 1, 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        backgroundColor: '#E9EEFB',
-        paddingHorizontal: 20 
+
+    centerContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        backgroundColor: colors.deep,
+        paddingHorizontal: spacing.xl
     },
-    
-    loadingContainer: { 
-        alignItems: 'center' 
+
+    loadingContainer: {
+        alignItems: 'center'
     },
-    
-    loadingText: { 
-        marginTop: 10, 
-        fontSize: 16, 
-        color: '#666',
+
+    loadingText: {
+        marginTop: 10,
+        fontSize: fontSizes.input,
+        color: colors.white,
         fontWeight: '500'
     },
-    
-    permissionBox: { 
-        backgroundColor: '#fff', 
-        padding: 30, 
-        borderRadius: 20, 
-        alignItems: 'center', 
+
+    permissionBox: {
+        borderTopWidth: 4,
+        borderTopColor: colors.accent,
+        backgroundColor: colors.white,
+        padding: 30,
+        borderRadius: radius.xl,
+        alignItems: 'center',
         width: '100%',
         borderWidth: 1,
-        borderColor: '#E0E0E0'
+        borderColor: colors.line
     },
-    
-    permissionTitle: { 
-        fontSize: 20, 
-        fontWeight: '700', 
-        color: '#000', 
+
+    permissionTitle: {
+        fontSize: fontSizes.heading,
+        fontWeight: '700',
+        color: colors.deep,
         marginTop: 15,
-        marginBottom: 10 
+        marginBottom: 10
     },
-    
-    permissionText: { 
-        fontSize: 14, 
-        color: '#666', 
-        textAlign: 'center', 
-        marginBottom: 20, 
-        lineHeight: 20 
+
+    permissionText: {
+        fontSize: fontSizes.body,
+        color: colors.muted,
+        textAlign: 'center',
+        marginBottom: spacing.xl,
+        lineHeight: 20
     },
-    
-    permissionBtn: { 
-        backgroundColor: '#1C3383', 
-        paddingHorizontal: 30, 
-        paddingVertical: 14, 
-        borderRadius: 12
+
+    permissionBtn: {
+        minHeight: 52,
+        backgroundColor: colors.primary,
+        paddingHorizontal: 30,
+        paddingVertical: 14,
+        borderRadius: radius.md
     },
-    
-    permissionBtnText: { 
-        color: '#fff', 
-        fontSize: 16, 
-        fontWeight: '600' 
+
+    permissionBtnText: {
+        color: colors.white,
+        fontSize: fontSizes.input,
+        fontWeight: '600'
     },
-    
-    overlay: { 
+
+    overlay: {
         position: 'absolute',
         top: 0,
         right: 0,
         bottom: 0,
         left: 0,
-        flex: 1, 
+        flex: 1,
         justifyContent: 'center',
         alignItems: 'center'
     },
-    
+
     scanContainer: {
         alignItems: 'center',
         justifyContent: 'center',
         flex: 1
     },
-    
-    scanFrame: { 
-        width: 250, 
-        height: 250, 
-        borderRadius: 16, 
-        backgroundColor: 'rgba(255,255,255,0.02)', 
-        borderWidth: 1, 
-        borderColor: 'rgba(255,255,255,0.1)', 
-        position: 'relative', 
-        overflow: 'hidden' 
+
+    scanHint: {
+        backgroundColor: colors.dark,
+        marginTop: spacing.xl,
+        paddingVertical: spacing.md,
+        paddingHorizontal: spacing.xl,
+        borderRadius: radius.lg,
     },
-    
-    corner: { 
-        position: 'absolute', 
-        width: 25, 
-        height: 25, 
-        borderColor: '#fff', 
-        borderWidth: 3 
+    scanFrame: {
+        width: 250,
+        height: 250,
+        borderRadius: radius.xl,
+        backgroundColor: colors.clear,
+        borderWidth: 1,
+        borderColor: colors.glass,
+        position: 'relative',
+        overflow: 'hidden'
     },
-    
-    cornerTL: { 
-        top: 8, 
-        left: 8, 
-        borderRightWidth: 0, 
-        borderBottomWidth: 0, 
-        borderRadius: 3 
+
+    corner: {
+        position: 'absolute',
+        width: 40,
+        height: 40,
+        borderColor: colors.accent,
+        borderWidth: 4
     },
-    
-    cornerTR: { 
-        top: 8, 
-        right: 8, 
-        borderLeftWidth: 0, 
-        borderBottomWidth: 0, 
-        borderRadius: 3 
+
+    cornerTL: {
+        top: 8,
+        left: 8,
+        borderRightWidth: 0,
+        borderBottomWidth: 0,
+        borderRadius: radius.md
     },
-    
-    cornerBL: { 
-        bottom: 8, 
-        left: 8, 
-        borderRightWidth: 0, 
-        borderTopWidth: 0, 
-        borderRadius: 3 
+
+    cornerTR: {
+        top: 8,
+        right: 8,
+        borderLeftWidth: 0,
+        borderBottomWidth: 0,
+        borderRadius: radius.md
     },
-    
-    cornerBR: { 
-        bottom: 8, 
-        right: 8, 
-        borderLeftWidth: 0, 
-        borderTopWidth: 0, 
-        borderRadius: 3 
+
+    cornerBL: {
+        bottom: 8,
+        left: 8,
+        borderRightWidth: 0,
+        borderTopWidth: 0,
+        borderRadius: radius.md
     },
-    
-    scanLine: { 
-        position: 'absolute', 
-        left: 20, 
-        right: 20, 
-        height: 2, 
-        top: 0 
+
+    cornerBR: {
+        bottom: 8,
+        right: 8,
+        borderLeftWidth: 0,
+        borderTopWidth: 0,
+        borderRadius: radius.md
     },
-    
-    scanLineGradient: { 
-        flex: 1, 
-        backgroundColor: '#1C3383', 
-        opacity: 0.8 
+
+    scanLine: {
+        position: 'absolute',
+        left: 20,
+        right: 20,
+        height: 3,
+        top: 124
     },
-    
-    instruction: { 
-        color: 'rgba(255,255,255,0.7)', 
-        fontSize: 14, 
-        marginTop: 20, 
-        fontWeight: '500',
+
+    scanLineGradient: {
+        borderRadius: radius.pill,
+        flex: 1,
+        backgroundColor: colors.accent,
+        opacity: 0.8
+    },
+
+    instruction: {
+        color: colors.white,
+        fontSize: fontSizes.medium,
+        marginTop: 0,
+        fontWeight: '700',
         textAlign: 'center'
     },
-    
+
     zoomInstruction: {
-        color: 'rgba(255,255,255,0.4)',
-        fontSize: 12,
-        marginTop: 8,
+        color: colors.lavender,
+        fontSize: fontSizes.caption,
+        marginTop: spacing.xs,
         fontWeight: '400',
         textAlign: 'center'
     },
-    
-    bottomControls: { 
-        flexDirection: 'row', 
-        justifyContent: 'space-around', 
+
+    bottomControls: {
+        borderTopLeftRadius: radius.xl,
+        borderTopRightRadius: radius.xl,
+        flexDirection: 'row',
+        justifyContent: 'space-around',
         alignItems: 'center',
-        width: '100%', 
-        paddingHorizontal: 15,
+        width: '100%',
+        paddingHorizontal: spacing.sm,
         paddingBottom: Platform.OS === 'ios' ? 30 : 20,
-        paddingTop: 15,
-        backgroundColor: 'rgba(0,0,0,0.6)',
+        paddingTop: spacing.xxl,
+        backgroundColor: colors.deep,
         flexWrap: 'wrap',
-        gap: 10
+        gap: spacing.sm
     },
-    
-    controlBtn: { 
+
+    controlBtn: {
+        minWidth: 60,
         alignItems: 'center',
-        marginHorizontal: 5
+        marginHorizontal: 0
     },
-    
-    controlIconBg: { 
-        width: 56, 
-        height: 56, 
-        borderRadius: 28, 
-        backgroundColor: 'rgba(255,255,255,0.1)', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
+
+    controlIconBg: {
+        width: 52,
+        height: 52,
+        borderRadius: radius.lg,
+        backgroundColor: colors.primary,
+        justifyContent: 'center',
+        alignItems: 'center',
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.1)'
+        borderColor: colors.glass
     },
-    
+
     flashActive: {
-        backgroundColor: 'rgba(255, 215, 0, 0.3)',
-        borderColor: '#FFD700'
+        backgroundColor: colors.orange,
+        borderColor: colors.accent
     },
-    
+
     processingBtn: {
-        backgroundColor: 'rgba(255,255,255,0.05)',
-        borderColor: 'rgba(255,255,255,0.2)'
+        backgroundColor: colors.glass,
+        borderColor: colors.glass
     },
-    
-    controlLabel: { 
-        color: 'rgba(255,255,255,0.8)', 
-        fontSize: 11, 
+
+    controlLabel: {
+        color: colors.white,
+        fontSize: fontSizes.caption,
         fontWeight: '500',
-        marginTop: 4
+        marginTop: spacing.sm
     },
-    
-    rescanBtn: { 
-        flexDirection: 'row', 
-        backgroundColor: '#1C3383', 
-        paddingHorizontal: 20, 
-        paddingVertical: 12, 
-        borderRadius: 25, 
+
+    rescanBtn: {
+        justifyContent: 'center',
+        width: '90%',
+        flexDirection: 'row',
+        backgroundColor: colors.violet,
+        paddingHorizontal: spacing.xl,
+        paddingVertical: spacing.md,
+        borderRadius: 25,
         alignItems: 'center',
-        marginLeft: 10
+        marginLeft: 0
     },
-    
-    rescanText: { 
-        color: '#fff', 
-        fontSize: 14, 
-        fontWeight: '600', 
-        marginLeft: 8 
+
+    rescanText: {
+        color: colors.white,
+        fontSize: fontSizes.body,
+        fontWeight: '600',
+        marginLeft: spacing.sm
     }
 });
 

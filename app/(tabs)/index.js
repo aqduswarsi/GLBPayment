@@ -1,10 +1,12 @@
+import ServiceGrid from '../../components/ServiceGrid';
+import { colors, spacing, radius, fontSizes } from '../../constants/theme';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, SafeAreaView, TouchableOpacity, ImageBackground, TextInput, Alert, Linking } from 'react-native';
 import { MaterialCommunityIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 
-const avatarColors = ['#F44336', '#E91E63', '#9C27B0', '#673AB7', '#3F51B5', '#2196F3', '#009688', '#FF9800', '#795548', '#607D8B'];
+const avatarColors = colors.avatars;
 
 const GLBPayClone = () => {
   const router = useRouter();
@@ -172,13 +174,13 @@ const GLBPayClone = () => {
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
 
-        {/* Search Bar */}
+        <View style={styles.hero}>
         <View style={styles.searchBar}>
-          <Ionicons name="search" size={26} color="#000" />
+          <Ionicons name="search" size={21} color={colors.primary} />
           <TextInput
             style={styles.searchInput}
             placeholder="Pay anyone on UPI"
-            placeholderTextColor="#000"
+            placeholderTextColor={colors.muted}
             value={searchText}
             onChangeText={(text) => setSearchText(text)}
           />
@@ -188,27 +190,11 @@ const GLBPayClone = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Promo Section */}
-        <View style={styles.promoWrapper}>
-          <ImageBackground
-            source={require('../../assets/glb_pay_bg.png')}
-            style={styles.promoContainer}
-            imageStyle={{ borderRadius: 18 }}
-          >
-            <View style={styles.overlay}>
-              <TouchableOpacity style={styles.promoButton}>
-                <Text style={{ color: '#000', fontWeight: '800', fontSize: 15 }}>Set up Pocket Money</Text>
-                <Ionicons name="arrow-forward" size={18} color="#000" style={{ marginLeft: 5 }} />
-              </TouchableOpacity>
-            </View>
-          </ImageBackground>
-        </View>
-
         {/* Quick Actions Cards */}
         <View style={styles.quickActionsContainer}>
           <TouchableOpacity style={styles.quickActionCard} onPress={checkBalance}>
             <View style={styles.quickActionIcon}>
-              <Ionicons name="wallet-outline" size={28} color="#1C3383" />
+              <Ionicons name="wallet-outline" size={28} color={colors.accent} />
             </View>
             <Text style={styles.quickActionTitle}>Check Balance</Text>
             <Text style={styles.quickActionSub}>View balance</Text>
@@ -216,7 +202,7 @@ const GLBPayClone = () => {
 
           <TouchableOpacity style={styles.quickActionCard} onPress={checkCIBIL}>
             <View style={styles.quickActionIcon}>
-              <Ionicons name="shield-checkmark-outline" size={28} color="#1C3383" />
+              <Ionicons name="shield-checkmark-outline" size={28} color={colors.accent} />
             </View>
             <Text style={styles.quickActionTitle}>CIBIL Score</Text>
             <Text style={styles.quickActionSub}>Free check</Text>
@@ -224,13 +210,14 @@ const GLBPayClone = () => {
 
           <TouchableOpacity style={styles.quickActionCard} onPress={checkTransactionHistory}>
             <View style={styles.quickActionIcon}>
-              <Ionicons name="time-outline" size={28} color="#1C3383" />
+              <Ionicons name="time-outline" size={28} color={colors.accent} />
             </View>
             <Text style={styles.quickActionTitle}>History</Text>
             <Text style={styles.quickActionSub}>Transactions</Text>
           </TouchableOpacity>
         </View>
 
+        </View>
         {/* Action Row */}
         <View style={styles.actionRow}>
           {[
@@ -245,52 +232,70 @@ const GLBPayClone = () => {
               onPress={() => router.push(item.route)}
             >
               <View style={styles.actionIconBg}>
-                <MaterialCommunityIcons name={item.icon} size={32} color="#000" />
+                <MaterialCommunityIcons name={item.icon} size={29} color={colors.primary} />
               </View>
               <Text style={styles.actionLabel}>{item.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
+        {/* Promo Section */}
+        <View style={styles.promoWrapper}>
+          <ImageBackground
+            source={require('../../assets/glb_pay_bg.png')}
+            style={styles.promoContainer}
+            imageStyle={{ borderRadius: radius.lg }}
+          >
+            <View style={styles.overlay}>
+              <TouchableOpacity style={styles.promoButton} onPress={() => router.push('/service/pocket')}>
+                <Text style={{ color: colors.deep, fontWeight: '800', fontSize: 15 }}>Set up Pocket Money</Text>
+                <Ionicons name="arrow-forward" size={18} color={colors.primary} style={{ marginLeft: 5 }} />
+              </TouchableOpacity>
+            </View>
+          </ImageBackground>
+        </View>
+
         {/* Info Cards */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll} contentContainerStyle={styles.horizontalContent}>
           <TouchableOpacity onPress={() => router.push('/qr')} style={styles.infoCard}>
-            <MaterialCommunityIcons name="qrcode" size={28} color="#000" />
+            <MaterialCommunityIcons name="qrcode" size={28} color={colors.primary} />
             <Text style={styles.cardText}>My QR</Text>
           </TouchableOpacity>
-          <View style={styles.infoCard}>
-            <FontAwesome5 name="shield-alt" size={28} color="#000" />
+          <TouchableOpacity style={styles.infoCard} onPress={() => router.push('/qr')}>
+            <FontAwesome5 name="shield-alt" size={28} color={colors.primary} />
             <View>
               <Text style={styles.cardText}>UPI ID</Text>
               <Text style={styles.subText}>{upiLabel}</Text>
             </View>
-          </View>
-          <View style={styles.infoCard}>
-            <MaterialCommunityIcons name="trophy" size={28} color="#000" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.infoCard} onPress={() => router.push('/service/rewards')}>
+            <MaterialCommunityIcons name="trophy" size={28} color={colors.primary} />
             <Text style={styles.cardText}>Rewards</Text>
-          </View>
+          </TouchableOpacity>
         </ScrollView>
+
+        <ServiceGrid />
 
         <Text style={styles.sectionHeader}>Recent</Text>
 
         {/* Live API Recent People Grid */}
         <View style={styles.peopleGrid}>
           {isLoadingTxn ? (
-            <Text style={{ marginHorizontal: 20, fontSize: 14, color: '#888', fontWeight: '700' }}> Loading recents...</Text>
+            <Text style={{ marginHorizontal: 20, fontSize: 14, color: colors.muted, fontWeight: '700' }}> Loading recents...</Text>
           ) : recentPeople.length === 0 ? (
-            <Text style={{ marginHorizontal: 20, fontSize: 14, color: '#888', fontWeight: '700' }}>No recent users found.</Text>
+            <Text style={{ marginHorizontal: 20, fontSize: 14, color: colors.muted, fontWeight: '700' }}>No recent users found.</Text>
           ) : (
             recentPeople.map((person, index) => {
               const displayName = person.name.length > 10 ? `${person.name.substring(0, 8)}...` : person.name;
               const firstLetter = person.name.trim().charAt(0).toUpperCase() || 'U';
 
               return (
-                <View key={index} style={styles.personItem}>
+                <TouchableOpacity key={index} style={styles.personItem} onPress={() => router.push('/service/contact')}>
                   <View style={[styles.avatar, { backgroundColor: avatarColors[index % avatarColors.length] }]}>
                     <Text style={styles.avatarText}>{firstLetter}</Text>
                   </View>
                   <Text style={styles.nameText}>{displayName}</Text>
-                </View>
+                </TouchableOpacity>
               );
             })
           )}
@@ -305,210 +310,59 @@ const GLBPayClone = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#E9EEFB' },
-  scrollContent: { paddingBottom: 30 },
+  container: { flex: 1, backgroundColor: colors.white },
+  scrollContent: { paddingBottom: spacing.xxl },
+  hero: {
+    paddingTop: 48, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl,
+    backgroundColor: colors.deep, borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl,
+  },
   searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    marginHorizontal: 20,
-    paddingHorizontal: 15,
-    borderRadius: 35,
-    marginTop: 60,
-    height: 65
+    flexDirection: 'row', alignItems: 'center', backgroundColor: colors.white,
+    paddingLeft: spacing.lg, paddingRight: spacing.sm, borderRadius: radius.pill, minHeight: 54,
   },
-  searchInput: {
-    flex: 1,
-    marginLeft: 12,
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#000'
-  },
+  searchInput: { flex: 1, marginLeft: spacing.sm, fontSize: fontSizes.medium, color: colors.ink },
   profileBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#5E35B1',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#E0E0E0'
+    width: 38, height: 38, borderRadius: radius.pill, backgroundColor: colors.accent,
+    alignItems: 'center', justifyContent: 'center',
   },
-  profileBadgeText: {
-    color: '#fff',
-    fontWeight: '900',
-    fontSize: 18,
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    includeFontPadding: false,
-  },
-  promoWrapper: {
-    marginHorizontal: 20,
-    marginVertical: 15,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#E0E0E0'
-  },
-  promoContainer: {
-    height: 160
-  },
-  overlay: {
-    flex: 1,
-    padding: 20,
-    justifyContent: 'flex-end'
-  },
-  promoButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    paddingHorizontal: 15,
-    paddingVertical: 10,
-    borderRadius: 25,
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderColor: '#E0E0E0'
-  },
-  quickActionsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    marginBottom: 10,
-  },
+  profileBadgeText: { color: colors.deep, fontWeight: '800', fontSize: fontSizes.lead },
+  quickActionsContainer: { flexDirection: 'row', marginTop: spacing.xl, gap: spacing.sm },
   quickActionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 14,
-    width: '31%',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    flex: 1, alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.xxs,
+    backgroundColor: colors.primary, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.glass,
   },
-  quickActionIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(28, 51, 131, 0.08)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  quickActionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#000',
-    textAlign: 'center',
-  },
-  quickActionSub: {
-    fontSize: 9,
-    color: '#888',
-    textAlign: 'center',
-    marginTop: 2,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 10,
-    paddingHorizontal: 5,
-  },
+  quickActionIcon: { marginBottom: spacing.sm },
+  quickActionTitle: { fontSize: fontSizes.caption, fontWeight: '700', color: colors.white, textAlign: 'center' },
+  quickActionSub: { fontSize: fontSizes.micro, color: colors.lavender, textAlign: 'center', marginTop: spacing.xs },
+  actionRow: { flexDirection: 'row', marginHorizontal: spacing.sm, marginVertical: spacing.xxl },
+  actionItem: { flex: 1, alignItems: 'center' },
   actionIconBg: {
-    width: 65,
-    height: 65,
-    backgroundColor: '#D1E4FF',
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#E0E0E0'
+    width: 56, height: 56, backgroundColor: colors.lilac, borderRadius: radius.lg,
+    alignItems: 'center', justifyContent: 'center',
   },
-  actionLabel: {
-    textAlign: 'center',
-    marginTop: 10,
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#000'
+  actionLabel: { textAlign: 'center', marginTop: spacing.sm, fontSize: fontSizes.small, fontWeight: '600', color: colors.ink },
+  promoWrapper: { marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: 'hidden' },
+  promoContainer: { height: 158 },
+  overlay: { flex: 1, padding: spacing.lg, justifyContent: 'flex-end' },
+  promoButton: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: colors.accent,
+    paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.pill, alignSelf: 'flex-start',
   },
-  horizontalScroll: {
-    marginVertical: 10
-  },
-  horizontalContent: {
-    paddingHorizontal: 15
-  },
+  horizontalScroll: { marginTop: spacing.xl },
+  horizontalContent: { paddingHorizontal: spacing.lg, gap: spacing.md },
   infoCard: {
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 30,
-    borderRadius: 35,
-    marginRight: 15,
-    borderWidth: 1,
-    borderColor: '#E0E0E0'
+    backgroundColor: colors.paper, flexDirection: 'row', alignItems: 'center', padding: spacing.lg,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.line,
   },
-  cardText: {
-    fontSize: 16,
-    fontWeight: '800',
-    marginLeft: 12,
-    color: '#000'
-  },
-  subText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#000',
-    marginLeft: 12,
-    marginTop: 2
-  },
-  sectionHeader: {
-    fontSize: 20,
-    marginHorizontal: 20,
-    marginTop: 15,
-    fontWeight: '900',
-    color: '#000'
-  },
-  peopleGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: 10,
-    marginTop: 15
-  },
-  personItem: {
-    width: '25%',
-    alignItems: 'center',
-    marginBottom: 20
-  },
-  avatar: {
-    width: 65,
-    height: 65,
-    borderRadius: 33,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#E0E0E0'
-  },
-  avatarText: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: '#fff',
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    includeFontPadding: false,
-  },
-  nameText: {
-    marginTop: 8,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#000',
-    textAlign: 'center'
-  },
-  bottomSpacer: {
-    height: 20,
-  }
+  cardText: { fontSize: fontSizes.body, fontWeight: '700', marginLeft: spacing.md, color: colors.primary },
+  subText: { fontSize: fontSizes.caption, color: colors.muted, marginLeft: spacing.md, marginTop: spacing.xs },
+  sectionHeader: { fontSize: fontSizes.heading, marginHorizontal: spacing.xl, marginTop: spacing.xxl, fontWeight: '700', color: colors.deep },
+  peopleGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: spacing.sm, marginTop: spacing.lg },
+  personItem: { width: '25%', alignItems: 'center', marginBottom: spacing.xl },
+  avatar: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: fontSizes.heading, fontWeight: '700', color: colors.white },
+  nameText: { marginTop: spacing.sm, fontSize: fontSizes.caption, fontWeight: '600', color: colors.ink, textAlign: 'center' },
+  bottomSpacer: { height: spacing.xl },
 });
 
 export default GLBPayClone;

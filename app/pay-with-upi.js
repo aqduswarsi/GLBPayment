@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, TextInput, Alert, KeyboardAvoidingView, Platform, TouchableWithoutFeedback, Keyboard } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -38,7 +39,7 @@ const PayWithUpi = () => {
                     {/* Header */}
                     <View style={styles.header}>
                         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-                            <Ionicons name="arrow-back" size={24} color="#000" />
+                            <Ionicons name="arrow-back" size={24} color={colors.white} />
                         </TouchableOpacity>
                         <Text style={styles.headerTitle}>Pay with UPI ID</Text>
                         <View style={{ width: 40 }} />
@@ -48,7 +49,7 @@ const PayWithUpi = () => {
                     <View style={styles.content}>
                         {/* Icon */}
                         <View style={styles.iconContainer}>
-                            <MaterialCommunityIcons name="account-outline" size={60} color="#1C3383" />
+                            <MaterialCommunityIcons name="account-outline" size={60} color={colors.primary} />
                         </View>
 
                         <Text style={styles.title}>Enter UPI ID</Text>
@@ -56,11 +57,11 @@ const PayWithUpi = () => {
 
                         {/* Input Field */}
                         <View style={[styles.inputContainer, isFocused && styles.inputContainerFocused]}>
-                            <MaterialCommunityIcons name="account" size={22} color="#1C3383" />
+                            <MaterialCommunityIcons name="account" size={22} color={colors.primary} />
                             <TextInput
                                 style={styles.input}
                                 placeholder="example@glbpay"
-                                placeholderTextColor="#999"
+                                placeholderTextColor={colors.disabled}
                                 value={upiId}
                                 onChangeText={setUpiId}
                                 onFocus={() => setIsFocused(true)}
@@ -73,7 +74,7 @@ const PayWithUpi = () => {
                             />
                             {upiId.length > 0 && (
                                 <TouchableOpacity onPress={() => setUpiId('')}>
-                                    <Ionicons name="close-circle" size={20} color="#999" />
+                                    <Ionicons name="close-circle" size={20} color={colors.disabled} />
                                 </TouchableOpacity>
                             )}
                         </View>
@@ -85,7 +86,7 @@ const PayWithUpi = () => {
                             disabled={!upiId.trim()}
                         >
                             <Text style={styles.payButtonText}>Pay Now</Text>
-                            <Ionicons name="arrow-forward" size={24} color="#fff" />
+                            <Ionicons name="arrow-forward" size={24} color={colors.white} />
                         </TouchableOpacity>
                     </View>
 
@@ -103,67 +104,72 @@ const PayWithUpi = () => {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f5f5f5',
+        backgroundColor: colors.white,
     },
     keyboardView: {
         flex: 1,
     },
     header: {
+       borderBottomLeftRadius: radius.lg,
+       borderBottomRightRadius: radius.lg,
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 15,
-        backgroundColor: '#fff',
-        borderBottomWidth: 1,
-        borderBottomColor: '#e0e0e0',
+        paddingHorizontal: spacing.xl,
+        paddingVertical: spacing.lg,
+        backgroundColor: colors.deep,
+        borderBottomWidth: 0,
+        borderBottomColor: colors.line,
     },
     backButton: {
-        padding: 5,
+       backgroundColor: colors.glass,
+       borderRadius: radius.pill,
+        padding: spacing.sm,
     },
     headerTitle: {
-        fontSize: 18,
+        fontSize: fontSizes.heading,
         fontWeight: '700',
-        color: '#000',
+        color: colors.white,
     },
     content: {
         flex: 1,
-        paddingHorizontal: 30,
-        paddingTop: 40,
+        paddingHorizontal: spacing.xxl,
+        paddingTop: 48,
         alignItems: 'center',
     },
     iconContainer: {
-        width: 100,
-        height: 100,
-        borderRadius: 50,
-        backgroundColor: 'rgba(28, 51, 131, 0.1)',
+        width: 88,
+        height: 88,
+        borderRadius: radius.xl,
+        backgroundColor: colors.peach,
         alignItems: 'center',
         justifyContent: 'center',
-        marginBottom: 20,
+        marginBottom: spacing.xl,
     },
     title: {
-        fontSize: 24,
+        fontSize: fontSizes.title,
         fontWeight: '700',
-        color: '#000',
-        marginBottom: 8,
+        color: colors.deep,
+        marginBottom: spacing.sm,
     },
     subtitle: {
-        fontSize: 14,
-        color: '#666',
+        fontSize: fontSizes.body,
+        color: colors.muted,
         marginBottom: 30,
         textAlign: 'center',
     },
     inputContainer: {
+       minHeight: 52,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#fff',
-        borderRadius: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 4,
+        backgroundColor: colors.paper,
+        borderRadius: radius.md,
+        paddingHorizontal: spacing.lg,
+        paddingVertical: spacing.xs,
         width: '100%',
-        borderWidth: 2,
-        borderColor: '#e0e0e0',
-        shadowColor: '#000',
+        borderWidth: 1,
+        borderColor: colors.stroke,
+        shadowColor: colors.shadow,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 4,
@@ -171,8 +177,9 @@ const styles = StyleSheet.create({
         marginBottom: 40, // Added margin bottom since examples are removed
     },
     inputContainerFocused: {
-        borderColor: '#1C3383',
-        shadowColor: '#1C3383',
+       backgroundColor: colors.lilac,
+        borderColor: colors.primary,
+        shadowColor: colors.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.1,
         shadowRadius: 8,
@@ -180,34 +187,35 @@ const styles = StyleSheet.create({
     },
     input: {
         flex: 1,
-        fontSize: 16,
-        color: '#000',
+        fontSize: fontSizes.input,
+        color: colors.ink,
         paddingVertical: 14,
         paddingHorizontal: 10,
     },
     payButton: {
+       minHeight: 52,
         flexDirection: 'row',
-        backgroundColor: '#1C3383',
+        backgroundColor: colors.primary,
         paddingHorizontal: 40,
-        paddingVertical: 16,
-        borderRadius: 30,
+        paddingVertical: spacing.lg,
+        borderRadius: radius.md,
         alignItems: 'center',
         justifyContent: 'center',
         width: '100%',
-        shadowColor: '#1C3383',
+        shadowColor: colors.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.3,
         shadowRadius: 10,
         elevation: 5,
     },
     payButtonDisabled: {
-        backgroundColor: '#999',
+        backgroundColor: colors.disabled,
         shadowOpacity: 0,
         elevation: 0,
     },
     payButtonText: {
-        color: '#fff',
-        fontSize: 18,
+        color: colors.white,
+        fontSize: fontSizes.lead,
         fontWeight: '700',
         marginRight: 10,
     },
@@ -216,18 +224,18 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         paddingVertical: 15,
-        paddingBottom: 20,
-        backgroundColor: '#f5f5f5',
+        paddingBottom: spacing.xl,
+        backgroundColor: colors.paper,
     },
     poweredByText: {
-        fontSize: 12,
-        color: '#888',
+        fontSize: fontSizes.caption,
+        color: colors.hint,
         fontWeight: '500',
-        marginRight: 4,
+        marginRight: spacing.xs,
     },
     glbPayText: {
-        fontSize: 13,
-        color: '#1C3383',
+        fontSize: fontSizes.small,
+        color: colors.primary,
         fontWeight: '700',
         letterSpacing: 0.5,
     },

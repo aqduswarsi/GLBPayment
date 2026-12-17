@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useState, useRef, useEffect } from 'react';
 import {
     View,
@@ -116,7 +117,7 @@ const Login = () => {
 
     return (
         <SafeAreaView style={styles.container}>
-            <StatusBar barStyle="dark-content" backgroundColor="#E9EEFB" />
+            <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
 
             <TouchableWithoutFeedback onPress={dismissKeyboard}>
                 <KeyboardAvoidingView
@@ -151,12 +152,12 @@ const Login = () => {
                             {/* Consumer ID Input */}
                             <Text style={styles.inputLabel}>Consumer ID</Text>
                             <View style={styles.inputWrapper}>
-                                <Ionicons name="person-outline" size={22} color="#1C3383" style={styles.inputIcon} />
+                                <Ionicons name="person-outline" size={22} color={colors.primary} style={styles.inputIcon} />
                                 <TextInput
                                     ref={consumerIdRef}
                                     style={styles.input}
                                     placeholder="Enter your Consumer ID"
-                                    placeholderTextColor="#A0AEC0"
+                                    placeholderTextColor={colors.hint}
                                     keyboardType="numeric"
                                     autoCapitalize="none"
                                     value={consumerId}
@@ -171,12 +172,12 @@ const Login = () => {
                             {/* Password Input */}
                             <Text style={styles.inputLabel}>Password</Text>
                             <View style={styles.inputWrapper}>
-                                <Ionicons name="lock-closed-outline" size={22} color="#1C3383" style={styles.inputIcon} />
+                                <Ionicons name="lock-closed-outline" size={22} color={colors.primary} style={styles.inputIcon} />
                                 <TextInput
                                     ref={passwordRef}
                                     style={styles.input}
                                     placeholder="Enter password"
-                                    placeholderTextColor="#A0AEC0"
+                                    placeholderTextColor={colors.hint}
                                     secureTextEntry={!showPassword}
                                     value={password}
                                     onChangeText={setPassword}
@@ -193,7 +194,7 @@ const Login = () => {
                                     <Ionicons
                                         name={showPassword ? "eye-off-outline" : "eye-outline"}
                                         size={22}
-                                        color="#1C3383"
+                                        color={colors.primary}
                                     />
                                 </TouchableOpacity>
                             </View>
@@ -207,11 +208,11 @@ const Login = () => {
                                     activeOpacity={0.8}
                                 >
                                     {loading ? (
-                                        <ActivityIndicator color="#fff" size="small" />
+                                        <ActivityIndicator color={colors.white} size="small" />
                                     ) : (
                                         <>
                                             <Text style={styles.loginButtonText}>Secure Login</Text>
-                                            <Ionicons name="shield-checkmark" size={18} color="#fff" style={{ marginLeft: 8 }} />
+                                            <Ionicons name="shield-checkmark" size={18} color={colors.white} style={{ marginLeft: spacing.sm }} />
                                         </>
                                     )}
                                 </TouchableOpacity>
@@ -232,7 +233,7 @@ export default Login;
 const styles = StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#E9EEFB',
+        backgroundColor: colors.deep,
     },
     keyboardView: {
         flex: 1,
@@ -240,102 +241,108 @@ const styles = StyleSheet.create({
     scrollContainer: {
         flexGrow: 1,
         justifyContent: 'center',
-        paddingHorizontal: 24,
-        paddingVertical: 20,
+        paddingHorizontal: spacing.xl,
+        paddingVertical: spacing.xl,
         minHeight: height,
     },
     logoContainer: {
         alignItems: 'center',
-        marginBottom: 20,
+        marginBottom: spacing.xxl,
     },
     logo: {
+       borderRadius: radius.lg,
+       backgroundColor: colors.white,
         width: 80,
         height: 80,
         marginBottom: 10,
     },
     welcomeText: {
-        fontSize: 26,
-        fontWeight: '900',
-        color: '#000',
+        fontSize: fontSizes.hero,
+        fontWeight: '700',
+        color: colors.white,
         letterSpacing: 0.5,
     },
     subText: {
-        fontSize: 13,
+        fontSize: fontSizes.small,
         fontWeight: '600',
-        color: '#666',
-        marginTop: 2,
+        color: colors.lavender,
+        marginTop: spacing.sm,
     },
     card: {
-        backgroundColor: '#FFFFFF',
-        borderRadius: 24,
-        padding: 22,
+       borderTopWidth: 4,
+       borderTopColor: colors.accent,
+        backgroundColor: colors.white,
+        borderRadius: radius.xl,
+        padding: spacing.xxl,
         borderWidth: 1,
-        borderColor: '#E0E0E0',
-        shadowColor: '#000',
+        borderColor: colors.line,
+        shadowColor: colors.shadow,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.06,
         shadowRadius: 12,
         elevation: 4,
     },
     cardHeader: {
-        fontSize: 18,
+        fontSize: fontSizes.title,
         fontWeight: '800',
-        color: '#000',
-        marginBottom: 8,
+        color: colors.deep,
+        marginBottom: spacing.sm,
     },
     inputLabel: {
-        fontSize: 14,
+        fontSize: fontSizes.body,
         fontWeight: '700',
-        color: '#000',
+        color: colors.ink,
         marginBottom: 6,
         marginTop: 14,
     },
     inputWrapper: {
+       minHeight: 52,
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#F8FAFC',
+        backgroundColor: colors.paper,
         borderWidth: 1,
-        borderColor: '#E2E8F0',
-        borderRadius: 16,
-        paddingHorizontal: 16,
+        borderColor: colors.stroke,
+        borderRadius: radius.md,
+        paddingHorizontal: spacing.lg,
         height: 54,
     },
     inputIcon: {
-        marginRight: 12,
+        marginRight: spacing.md,
     },
     input: {
         flex: 1,
-        color: '#000',
-        fontSize: 16,
+        color: colors.ink,
+        fontSize: fontSizes.input,
         fontWeight: '600',
         paddingVertical: Platform.OS === 'ios' ? 10 : 0,
     },
     eyeIcon: {
-        padding: 4,
+        padding: spacing.xs,
     },
     buttonWrapper: {
         marginTop: 30,
         marginBottom: 5,
     },
     loginButton: {
-        backgroundColor: '#1C3383',
-        borderRadius: 16,
+       minHeight: 52,
+        backgroundColor: colors.primary,
+        borderRadius: radius.md,
         height: 56,
         flexDirection: 'row',
         justifyContent: 'center',
         alignItems: 'center',
-        shadowColor: '#1C3383',
+        shadowColor: colors.primary,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.2,
         shadowRadius: 8,
         elevation: 3,
     },
     disabledButton: {
-        backgroundColor: '#5c6b9c',
+        backgroundColor: colors.disabled,
     },
     loginButtonText: {
-        color: '#fff',
-        fontSize: 16,
+        color: colors.white,
+        fontSize: fontSizes.input,
         fontWeight: '800',
     },
     bottomSpacer: {

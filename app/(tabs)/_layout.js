@@ -1,3 +1,4 @@
+import { colors, spacing, radius, fontSizes } from '../../constants/theme';
 import { Tabs } from 'expo-router';
 import { Ionicons, FontAwesome } from '@expo/vector-icons'; // FontAwesome import kiya
 import { StatusBar } from 'expo-status-bar';
@@ -10,21 +11,32 @@ export default function TabLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: '#0C2577',
-          tabBarInactiveTintColor: '#8E8E93',
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.hint,
 
+          tabBarActiveBackgroundColor: colors.lilac,
+          tabBarItemStyle: {
+            borderRadius: radius.lg,
+            marginHorizontal: spacing.sm,
+            marginBottom: spacing.xs,
+          },
           tabBarLabelStyle: {
-            fontSize: 12,
+            fontSize: fontSizes.caption,
             fontWeight: '600',
             marginBottom: 5,
           },
 
           tabBarStyle: {
-            backgroundColor: '#FFFFFF',
-            borderTopWidth: 0,
-            elevation: 0,
-            height: 85,
-            paddingTop: 10,
+            backgroundColor: colors.white,
+            borderTopWidth: 1,
+            borderTopColor: colors.line,
+            shadowColor: colors.shadow,
+            shadowOpacity: 0.08,
+            shadowRadius: 14,
+            shadowOffset: { width: 0, height: -4 },
+            elevation: 8,
+            height: 90,
+            paddingTop: spacing.sm,
           },
         }}
       >
@@ -33,7 +45,7 @@ export default function TabLayout() {
           name="index"
           options={{
             title: 'GLB',
-            tabBarIcon: ({ color }) => <Ionicons name="home" size={26} color={color} />,
+            tabBarIcon: ({ color }) => <Ionicons name="home" size={23} color={color} />,
           }}
         />
 
@@ -42,7 +54,7 @@ export default function TabLayout() {
           name="money" // Ya jo aapka file name hai
           options={{
             title: 'Money',
-            tabBarIcon: ({ color }) => <FontAwesome name="rupee" size={26} color={color} />,
+            tabBarIcon: ({ color }) => <FontAwesome name="rupee" size={23} color={color} />,
           }}
         />
 
@@ -51,7 +63,7 @@ export default function TabLayout() {
           name="profile"
           options={{
             title: 'You',
-            tabBarIcon: ({ color }) => <Ionicons name="person" size={26} color={color} />,
+            tabBarIcon: ({ color }) => <Ionicons name="person-outline" size={23} color={color} />,
           }}
         />
       </Tabs>

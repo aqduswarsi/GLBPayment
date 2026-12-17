@@ -1,3 +1,4 @@
+import { colors } from '../constants/theme';
 import React, { useState, useEffect } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -64,9 +65,9 @@ export default function RootLayout() {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: '#E9EEFB'
+        backgroundColor: colors.paper
       }}>
-        <ActivityIndicator size="large" color="#1C3383" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
