@@ -278,102 +278,85 @@ const UpiScreen = () => {
 
     try {
       const token = await SecureStore.getItemAsync("user_token");
-      const checkPinResponse = await fetch(
-        `https://glbpay-master.onrender.com/api/app/get-upi-pin?accountNumber=${selectedAccount.saving_number}`,
-        {
-          method: "GET",
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
+      setPin("");
+      startProgressTimer(async () => {
+        try {
+          const isBankFlow = flowType === "bank";
 
-      const pinData = await checkPinResponse.json();
+          // Endpoint selection based on flowType
+          const endpoint = isBankFlow
+            ? `https://glbpay-master.onrender.com/api/app/bank-transfer`
+            : `https://glbpay-master.onrender.com/api/app/upi-transfer`;
 
-      if (pinData && pinData.upiPin === pin) {
-        startProgressTimer(async () => {
-          try {
-            const isBankFlow = flowType === "bank";
+          // Payload body based on flowType
+          const requestBody = isBankFlow
+            ? {
+                senderAccountNumber: selectedAccount.saving_number,
+                receiverAccountNumber: currentReceiverId,
+                amount: parseFloat(currentAmountValue),
+                upiPin: pin,
+                note: "GLB Pay Transfer",
+              }
+            : {
+                senderUpiId: currentSenderId,
+                receiverUpiId: currentReceiverId,
+                amount: parseFloat(currentAmountValue),
+                upiPin: pin,
+                note: "GLB Pay Transfer",
+              };
 
-            // Endpoint selection based on flowType
-            const endpoint = isBankFlow
-              ? `https://glbpay-master.onrender.com/api/app/bank-transfer`
-              : `https://glbpay-master.onrender.com/api/app/upi-transfer`;
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(requestBody),
+          });
 
-            // Payload body based on flowType
-            const requestBody = isBankFlow
-              ? {
-                  senderAccountNumber: selectedAccount.saving_number,
-                  receiverAccountNumber: currentReceiverId,
-                  amount: parseFloat(currentAmountValue),
-                  upiPin: pin,
-                  note: "GLB Pay Transfer",
-                }
-              : {
-                  senderUpiId: currentSenderId,
-                  receiverUpiId: currentReceiverId,
-                  amount: parseFloat(currentAmountValue),
-                  upiPin: pin,
-                  note: "GLB Pay Transfer",
-                };
+          const result = await response.json();
 
-            const response = await fetch(endpoint, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
+          const isSuccess =
+            response.ok ||
+            result.msg === "UPI transfer completed successfully !" ||
+            result.msg === "Bank transfer completed successfully !";
+
+          if (isSuccess) {
+            setPin("");
+            setAmount("");
+
+            playSuccessSound();
+
+            router.replace({
+              pathname: "/payment-success",
+              params: {
+                amount: currentAmountValue,
+                merchantName: currentMerchantName,
+                receiverUpiId: currentReceiverId,
+                senderUpiId: currentSenderId,
+                senderBankName: "GLB Pay Savings Account",
+                receiverBankName: currentMerchantName.includes("@")
+                  ? "Receiver Bank Account"
+                  : `${currentMerchantName}'s Bank`,
               },
-              body: JSON.stringify(requestBody),
             });
-
-            const result = await response.json();
-
-            const isSuccess =
-              response.ok ||
-              result.msg === "UPI transfer completed successfully !" ||
-              result.msg === "Bank transfer completed successfully !";
-
-            if (isSuccess) {
-              setPin("");
-              setAmount("");
-
-              playSuccessSound();
-
-              router.replace({
-                pathname: "/payment-success",
-                params: {
-                  amount: currentAmountValue,
-                  merchantName: currentMerchantName,
-                  receiverUpiId: currentReceiverId,
-                  senderUpiId: currentSenderId,
-                  senderBankName: "GLB Pay Savings Account",
-                  receiverBankName: currentMerchantName.includes("@")
-                    ? "Receiver Bank Account"
-                    : `${currentMerchantName}'s Bank`,
-                },
-              });
-            } else {
-              stopProgressTimer();
-              setIsProcessing(false);
-              setProgress(0);
-              Alert.alert(
-                "Payment Failed",
-                result.msg || "Something went wrong during transfer",
-              );
-            }
-          } catch (error) {
+          } else {
             stopProgressTimer();
             setIsProcessing(false);
             setProgress(0);
-            Alert.alert("Error", "API request failed!");
+            if (response.status === 401) setIsPinActive(true);
+            Alert.alert(
+              "Payment Failed",
+              result.msg || "Something went wrong during transfer",
+            );
           }
-        });
-      } else {
-        stopProgressTimer();
-        setIsProcessing(false);
-        setProgress(0);
-        Alert.alert("Security Error", "Invalid UPI PIN. Please try again!");
-        setPin("");
-        setIsPinActive(true);
-      }
+        } catch (error) {
+          stopProgressTimer();
+          setIsProcessing(false);
+          setProgress(0);
+          Alert.alert("Error", "API request failed!");
+        }
+      });
     } catch (error) {
       stopProgressTimer();
       setIsProcessing(false);

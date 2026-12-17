@@ -283,6 +283,13 @@ const Profile = () => {
                 action: 'navigate'
               },
               {
+                icon: 'dialpad',
+                label: 'Change MPIN',
+                sub: 'Update your 4-digit UPI PIN',
+                route: '/change-mpin',
+                action: 'navigate'
+              },
+              {
                 icon: 'shield-check-outline',
                 label: 'Security',
                 sub: '2FA, PIN, Biometrics',
