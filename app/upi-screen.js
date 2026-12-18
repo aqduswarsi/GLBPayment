@@ -1,4 +1,5 @@
 import { money } from '../utils/balance';
+import PaymentProcessing from '../components/PaymentProcessing';
 import PaymentBalance from '../components/PaymentBalance';
 import { paymentRequest, validAmount, prepareReceipt } from '../services/payment';
 import { colors } from '../constants/theme';
@@ -19,8 +20,6 @@ import {
   TouchableWithoutFeedback,
   Keyboard,
   StatusBar,
-  Animated,
-  Easing,
 } from "react-native";
 import { createAudioPlayer, setAudioModeAsync } from "expo-audio";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -62,22 +61,6 @@ const UpiScreen = () => {
 
   // Full-screen payment progress animation
   const [isProcessing, setIsProcessing] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const progressInterval = useRef(null);
-  const rocketTranslateY = useRef(new Animated.Value(0)).current;
-  const rocketAnimation = useRef(null);
-
-  // Helper to clear interval safely
-  const stopProgressTimer = () => {
-    if (progressInterval.current) {
-      clearInterval(progressInterval.current);
-      progressInterval.current = null;
-    }
-    if (rocketAnimation.current) {
-      rocketAnimation.current.stop();
-      rocketAnimation.current = null;
-    }
-  };
 
   useEffect(() => {
     setAmount(request.amount || "");
@@ -87,9 +70,6 @@ const UpiScreen = () => {
   useEffect(() => {
     if (request.internal || external) fetchActiveAccounts();
     else setLoading(false);
-    return () => {
-      stopProgressTimer();
-    };
   }, [request.internal, external]);
 
   const fetchActiveAccounts = async () => {
@@ -178,33 +158,6 @@ const UpiScreen = () => {
     setIsPinActive(true);
   };
 
-  const startProgressTimer = (onComplete) => {
-    stopProgressTimer();
-    setProgress(0);
-    rocketTranslateY.setValue(0);
-    const duration = 3000;
-    const intervalTime = 100;
-    const startedAt = Date.now();
-
-    rocketAnimation.current = Animated.timing(rocketTranslateY, {
-      toValue: -height * 0.3,
-      duration,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: true,
-    });
-    rocketAnimation.current.start();
-
-    progressInterval.current = setInterval(() => {
-      const nextProgress = Math.min(((Date.now() - startedAt) / duration) * 100, 100);
-      setProgress(nextProgress);
-
-      if (nextProgress >= 100) {
-        stopProgressTimer();
-        if (onComplete) onComplete();
-      }
-    }, intervalTime);
-  };
-
   // Plays the success sound. Uses a standalone player (not a hook) so the
   // sound keeps playing even after this screen unmounts on router.replace.
   const playSuccessSound = async () => {
@@ -280,96 +233,91 @@ const UpiScreen = () => {
     const currentReceiverId = receiverUpiId;
     const currentSenderId = senderUpiId;
 
+    let token;
     try {
-      const token = await SecureStore.getItemAsync("user_token");
+      token = await SecureStore.getItemAsync("user_token");
       setPin("");
-      startProgressTimer(async () => {
-        try {
-          const isBankFlow = flowType === "bank";
-
-          // Endpoint selection based on flowType
-          const endpoint = isBankFlow
-            ? `https://glbpay-master.onrender.com/api/app/bank-transfer`
-            : `https://glbpay-master.onrender.com/api/app/upi-transfer`;
-
-          // Payload body based on flowType
-          const requestBody = isBankFlow
-            ? {
-                destination: params.destination,
-                senderAccountNumber: selectedAccount.saving_number,
-                receiverAccountNumber: currentReceiverId,
-                amount: Number(currentAmountValue),
-                upiPin: pin,
-                note: "GLB Pay Transfer",
-              }
-            : {
-                ...(external && { paymentId, ...(localDebit && { localDebit: true }) }),
-                senderUpiId: currentSenderId,
-                receiverUpiId: currentReceiverId,
-                amount: Number(currentAmountValue),
-                upiPin: pin,
-                note: "GLB Pay Transfer",
-              };
-
-          const response = await fetch(endpoint, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify(requestBody),
-          });
-
-          const result = await response.json();
-
-          const transaction = result?.transaction;
-          if (prepareReceipt(response.status, transaction, requestBody, merchantName)) {
-            showReceipt(transaction.transactionId);
-          } else {
-            stopProgressTimer();
-            setIsProcessing(false);
-            setProgress(0);
-            if (external && response.status === 202 && paymentId === result.paymentId) {
-              return pendingPayment(paymentId, token, {
-                paymentId, senderUpiId: currentSenderId, receiverUpiId: currentReceiverId,
-                amount: Number(currentAmountValue),
-              });
-            }
-            if (response.status === 422 && external) {
-              fetchActiveAccounts();
-            }
-            if (response.status < 400 || response.status >= 500) {
-              Alert.alert("Payment not confirmed", "Check transaction history before retrying.", [
-                { text: "View history", onPress: () => router.replace("/money") }
-              ], { cancelable: false });
-              return;
-            }
-            submitting.current = false;
-            if (response.status === 401) setIsPinActive(true);
-            Alert.alert(
-              "Payment Failed",
-              result.msg || "Something went wrong during transfer",
-            );
-          }
-        } catch (error) {
-          stopProgressTimer();
-          setIsProcessing(false);
-          setProgress(0);
-          Alert.alert("Payment not confirmed", "Check transaction history before retrying.", [
-            { text: "View history", onPress: () => router.replace("/money") }
-          ], { cancelable: false });
-        }
-      });
     } catch (error) {
-      stopProgressTimer();
       setIsProcessing(false);
-      setProgress(0);
       submitting.current = false;
       Alert.alert(
         "Verification Error",
         "Unable to verify UPI PIN right now. Try again.",
       );
       setIsPinActive(true);
+      return;
+    }
+
+    try {
+      const isBankFlow = flowType === "bank";
+
+      // Endpoint selection based on flowType
+      const endpoint = isBankFlow
+        ? `https://glbpay-master.onrender.com/api/app/bank-transfer`
+        : `https://glbpay-master.onrender.com/api/app/upi-transfer`;
+
+      // Payload body based on flowType
+      const requestBody = isBankFlow
+        ? {
+            destination: params.destination,
+            senderAccountNumber: selectedAccount.saving_number,
+            receiverAccountNumber: currentReceiverId,
+            amount: Number(currentAmountValue),
+            upiPin: pin,
+            note: "GLB Pay Transfer",
+          }
+        : {
+            ...(external && { paymentId, ...(localDebit && { localDebit: true }) }),
+            senderUpiId: currentSenderId,
+            receiverUpiId: currentReceiverId,
+            amount: Number(currentAmountValue),
+            upiPin: pin,
+            note: "GLB Pay Transfer",
+          };
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      const result = await response.json();
+
+      const transaction = result?.transaction;
+      if (prepareReceipt(response.status, transaction, requestBody, merchantName)) {
+        showReceipt(transaction.transactionId);
+      } else {
+        setIsProcessing(false);
+        if (external && response.status === 202 && paymentId === result.paymentId) {
+          return pendingPayment(paymentId, token, {
+            paymentId, senderUpiId: currentSenderId, receiverUpiId: currentReceiverId,
+            amount: Number(currentAmountValue),
+          });
+        }
+        if (response.status === 422 && external) {
+          fetchActiveAccounts();
+        }
+        if (response.status < 400 || response.status >= 500) {
+          Alert.alert("Payment not confirmed", "Check transaction history before retrying.", [
+            { text: "View history", onPress: () => router.replace("/money") }
+          ], { cancelable: false });
+          return;
+        }
+        submitting.current = false;
+        if (response.status === 401) setIsPinActive(true);
+        Alert.alert(
+          "Payment Failed",
+          result.msg || "Something went wrong during transfer",
+        );
+      }
+    } catch (error) {
+      setIsProcessing(false);
+      Alert.alert("Payment not confirmed", "Check transaction history before retrying.", [
+        { text: "View history", onPress: () => router.replace("/money") }
+      ], { cancelable: false });
     }
   };
 
@@ -704,76 +652,7 @@ const UpiScreen = () => {
           </TouchableWithoutFeedback>
         </Modal>
 
-        {/* Full-screen payment launch animation */}
-        <Modal
-          visible={isProcessing}
-          transparent={false}
-          animationType="fade"
-          statusBarTranslucent
-        >
-          <SafeAreaView style={styles.fullScreenProcessing}>
-            <StatusBar barStyle="light-content" backgroundColor="#0B1020" />
-
-            <View style={styles.processingHeader}>
-              <View style={styles.processingBrandMark}>
-                <Ionicons name="shield-checkmark" size={20} color="#7DE3C3" />
-              </View>
-              <View style={styles.processingBrandCopy}>
-                <Text style={styles.processingBrandName}>{external ? (accountDebit ? "ACCOUNT" : "UPI") : "GLB PAY"}</Text>
-                <Text style={styles.processingBrandLabel}>{accountDebit ? "DEBIT" : "SECURE TRANSFER"}</Text>
-              </View>
-              <View style={styles.processingLiveBadge}>
-                <View style={styles.processingLiveDot} />
-                <Text style={styles.processingLiveText}>LIVE</Text>
-              </View>
-            </View>
-
-            <View style={styles.launchScene}>
-              <View style={styles.launchTrail} />
-              <View style={styles.launchGlow} />
-              <Animated.View
-                style={[
-                  styles.rocketLaunch,
-                  { transform: [{ translateY: rocketTranslateY }] },
-                ]}
-              >
-                <Ionicons name="rocket" size={58} color="#FFFFFF" />
-                <View style={styles.rocketFlame}>
-                  <Ionicons name="flame" size={22} color="#FF9F43" />
-                </View>
-              </Animated.View>
-            </View>
-
-            <View style={styles.processingMessage}>
-              <Text style={styles.processingTitle}>{accountDebit ? "Recording debit" : "Sending payment"}</Text>
-              <Text style={styles.processingAmount}>₹{amount}</Text>
-              <Text style={styles.processingRecipient}>{accountDebit ? "Account ••••" + getLastFourDigits(selectedAccount?.saving_number) : `to ${merchantName}`}</Text>
-              <Text style={styles.processingSubtitle}>
-                {accountDebit ? "Keep this screen open." : "Keep this screen open while we securely process your transfer."}
-              </Text>
-            </View>
-
-            <View style={styles.progressSection}>
-              <View style={styles.progressLabels}>
-                <Text style={styles.progressLabel}>{accountDebit ? "PROGRESS" : "PAYMENT PROGRESS"}</Text>
-                <Text style={styles.progressPercent}>
-                  {Math.round(progress)}%
-                </Text>
-              </View>
-              <View style={styles.progressBarTrack}>
-                <View
-                  style={[styles.progressBarFill, { width: `${progress}%` }]}
-                />
-              </View>
-              <View style={styles.processingSecureNote}>
-                <Ionicons name="lock-closed" size={13} color="#7DE3C3" />
-                <Text style={styles.processingSecureText}>
-                  {accountDebit ? "Processing account debit" : "Your payment is protected"}
-                </Text>
-              </View>
-            </View>
-          </SafeAreaView>
-        </Modal>
+        {isProcessing && <PaymentProcessing />}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -1063,156 +942,6 @@ const styles = StyleSheet.create({
   },
   accountBankName: { fontSize: 15, fontWeight: "600", color: "#333" },
   accountDetails: { fontSize: 12, color: "#666", marginTop: 2 },
-  fullScreenProcessing: {
-    flex: 1,
-    backgroundColor: "#0B1020",
-    paddingHorizontal: 26,
-    paddingBottom: Platform.OS === "ios" ? 20 : 14,
-  },
-  processingHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 18,
-  },
-  processingBrandMark: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: "#172A3C",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  processingBrandCopy: { flex: 1, marginLeft: 12 },
-  processingBrandName: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-  },
-  processingBrandLabel: {
-    color: "#8493A8",
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 1.4,
-    marginTop: 3,
-  },
-  processingLiveBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#29483F",
-    backgroundColor: "#122820",
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  processingLiveDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: "#7DE3C3",
-    marginRight: 6,
-  },
-  processingLiveText: {
-    color: "#7DE3C3",
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 1,
-  },
-  launchScene: {
-    flex: 1,
-    minHeight: 230,
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-  },
-  launchTrail: {
-    position: "absolute",
-    top: 12,
-    bottom: 12,
-    width: 2,
-    backgroundColor: "#1D2B40",
-  },
-  launchGlow: {
-    position: "absolute",
-    bottom: 18,
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: "rgba(70, 139, 255, 0.14)",
-  },
-  rocketLaunch: {
-    position: "absolute",
-    bottom: 38,
-    alignItems: "center",
-  },
-  rocketFlame: { position: "absolute", bottom: -16 },
-  processingMessage: {
-    alignItems: "center",
-    marginBottom: 28,
-  },
-  processingTitle: {
-    fontSize: 23,
-    fontWeight: "800",
-    color: "#FFFFFF",
-    textAlign: "center",
-  },
-  processingAmount: {
-    fontSize: 34,
-    fontWeight: "800",
-    color: "#7DE3C3",
-    marginTop: 10,
-  },
-  processingRecipient: {
-    color: "#C2CDDA",
-    fontSize: 15,
-    marginTop: 2,
-  },
-  processingSubtitle: {
-    fontSize: 12,
-    color: "#8493A8",
-    textAlign: "center",
-    marginTop: 16,
-    lineHeight: 18,
-    maxWidth: width * 0.78,
-  },
-  progressSection: { marginBottom: 14 },
-  progressLabels: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  progressLabel: {
-    color: "#8493A8",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-  },
-  progressBarTrack: {
-    width: "100%",
-    height: 8,
-    backgroundColor: "#263449",
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressBarFill: {
-    height: "100%",
-    backgroundColor: "#7DE3C3",
-    borderRadius: 4,
-  },
-  progressPercent: { fontSize: 13, fontWeight: "700", color: "#7DE3C3" },
-  processingSecureNote: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 15,
-  },
-  processingSecureText: {
-    color: "#8493A8",
-    fontSize: 11,
-    marginLeft: 6,
-  },
 });
 
 export default UpiScreen;
