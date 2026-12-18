@@ -38,6 +38,7 @@ const UpiScreen = () => {
   const [paymentId, setPaymentId] = useState(null);
   const [limit, setLimit] = useState(null);
   const [localDebit, setLocalDebit] = useState(false);
+  const accountDebit = external && localDebit;
   const receiverUpiId = request.recipient || "";
   const merchantName = request.name || "Payment";
   const [enabled, setEnabled] = useState(false);
@@ -150,8 +151,16 @@ const UpiScreen = () => {
     setIsPinActive(false);
   };
 
+  const paymentButtonLabel = () => {
+    if (loading) return "Loading…";
+    if (!request.internal && !external) return "Payment unavailable";
+    if (isProcessing) return "Processing...";
+    if (external) return accountDebit ? "Continue to PIN" : "Pay";
+    return flowType === "bank" ? "Transfer to GLB Pay" : "Pay with UPI";
+  };
+
   const handlePayWithUpiClick = () => {
-    if (external && !paymentId) return Alert.alert("Refresh payment details", "Reopen this screen to load a GLB payment reference.");
+    if (external && !paymentId) return Alert.alert("Refresh payment details", "Reopen this screen to refresh your account details.");
     if (!selectedAccount || isProcessing) {
       return;
     }
@@ -224,7 +233,7 @@ const UpiScreen = () => {
   const showReceipt = (transactionId) => {
     setPin("");
     setAmount("");
-    if (!(external && localDebit)) playSuccessSound();
+    if (!accountDebit) playSuccessSound();
     router.replace({ pathname: "/payment-success", params: { transactionId } });
   };
 
@@ -249,7 +258,7 @@ const UpiScreen = () => {
       }
       pendingPayment(id, token, details);
     };
-    Alert.alert("Payment pending", "Funds reserved. Do not pay again.\nReference " + id, [
+    Alert.alert("Payment pending", "Funds reserved. Do not pay again.", [
       { text: "Check status", onPress: check },
       { text: "View history", onPress: () => router.replace("/money") },
     ], { cancelable: false });
@@ -404,7 +413,7 @@ const UpiScreen = () => {
                 color={isProcessing ? "#AAA" : "#333"}
               />
             </TouchableOpacity>
-            <Text style={styles.amountHeaderTitle}>Pay money</Text>
+            <Text style={styles.amountHeaderTitle}>{accountDebit ? "Account debit" : "Pay money"}</Text>
             <View style={{ width: 24 }} />
           </View>
 
@@ -430,7 +439,7 @@ const UpiScreen = () => {
                   fontWeight: "bold",
                 }}
               >
-                Mode: {flowType ? flowType.toUpperCase() : "DEFAULT/UPI"}
+                {external ? (accountDebit ? "Account debit" : "UPI") : `Mode: ${flowType ? flowType.toUpperCase() : "DEFAULT/UPI"}`}
               </Text>
             </View>
 
@@ -444,7 +453,7 @@ const UpiScreen = () => {
             <View style={styles.inputSection}>
               <Text style={styles.currencySymbol}>₹</Text>
               <TextInput
-                style={styles.amountInput}
+                style={[styles.amountInput, external && { width: Math.max(90, amount.length * 30) }]}
                 placeholder="0"
                 placeholderTextColor="#BBB"
                 keyboardType="decimal-pad"
@@ -502,9 +511,9 @@ const UpiScreen = () => {
 
         {/* Primary Bottom Action Button */}
         <View style={styles.bottomButtonContainer}>
-          {external && localDebit && (
+          {accountDebit && (
             <Text style={[styles.summary, { marginBottom: 12 }]}>
-              Only your account will be debited. The recipient won’t receive funds.
+              This deducts money from your account without paying the recipient.
             </Text>
           )}
           <TouchableOpacity
@@ -517,7 +526,7 @@ const UpiScreen = () => {
           >
             <View style={styles.btnContentRow}>
               <Text style={styles.payWithUpiText}>
-                {loading ? "Loading…" : !request.internal && !external ? "Payment unavailable" : isProcessing ? "Processing..." : external && localDebit ? "Enter PIN to debit account" : flowType === "bank" ? "Transfer to GLB Pay" : "Pay with UPI"}
+                {paymentButtonLabel()}
               </Text>
               <View style={styles.checkIconCircle}>
                 <Ionicons
@@ -544,7 +553,7 @@ const UpiScreen = () => {
                   UNIFIED PAYMENTS INTERFACE
                 </Text>
                 <Text style={styles.pinBankName}>
-                  GLB Pay - {getLastFourDigits(selectedAccount?.saving_number)}
+                  {external ? "Account ••••" : "GLB Pay - "}{getLastFourDigits(selectedAccount?.saving_number)}
                 </Text>
               </View>
 
@@ -561,10 +570,10 @@ const UpiScreen = () => {
             <View style={styles.payBanner}>
               <View>
                 <Text style={styles.payBannerAmount}>
-                  Pay ₹{formatAmount()}
+                  {accountDebit ? "Debit" : "Pay"} ₹{formatAmount()}
                 </Text>
                 <Text style={styles.payBannerTo} numberOfLines={1}>
-                  To {merchantName}
+                  {accountDebit ? "No transfer to recipient" : `To ${merchantName}`}
                 </Text>
               </View>
               <View style={styles.payBannerRight}>
@@ -636,7 +645,7 @@ const UpiScreen = () => {
                   onPress={handleSubmitPin}
                   disabled={isProcessing}
                 >
-                  <Text style={styles.payKeyText}>Pay</Text>
+                  <Text style={styles.payKeyText}>{accountDebit ? "Debit" : "Pay"}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -674,7 +683,7 @@ const UpiScreen = () => {
                         color="#1C3383"
                       />
                       <View style={{ marginLeft: 12 }}>
-                        <Text style={styles.accountBankName}>GLB Pay</Text>
+                        <Text style={styles.accountBankName}>{external ? "Account" : "GLB Pay"}</Text>
                         <Text style={styles.accountDetails}>
                           A/C: ******{getLastFourDigits(item.saving_number)}
                         </Text>
@@ -710,8 +719,8 @@ const UpiScreen = () => {
                 <Ionicons name="shield-checkmark" size={20} color="#7DE3C3" />
               </View>
               <View style={styles.processingBrandCopy}>
-                <Text style={styles.processingBrandName}>GLB PAY</Text>
-                <Text style={styles.processingBrandLabel}>SECURE TRANSFER</Text>
+                <Text style={styles.processingBrandName}>{external ? (accountDebit ? "ACCOUNT" : "UPI") : "GLB PAY"}</Text>
+                <Text style={styles.processingBrandLabel}>{accountDebit ? "DEBIT" : "SECURE TRANSFER"}</Text>
               </View>
               <View style={styles.processingLiveBadge}>
                 <View style={styles.processingLiveDot} />
@@ -736,17 +745,17 @@ const UpiScreen = () => {
             </View>
 
             <View style={styles.processingMessage}>
-              <Text style={styles.processingTitle}>{external && localDebit ? "Recording debit" : "Sending payment"}</Text>
+              <Text style={styles.processingTitle}>{accountDebit ? "Recording debit" : "Sending payment"}</Text>
               <Text style={styles.processingAmount}>₹{amount}</Text>
-              <Text style={styles.processingRecipient}>to {merchantName}</Text>
+              <Text style={styles.processingRecipient}>{accountDebit ? "Account ••••" + getLastFourDigits(selectedAccount?.saving_number) : `to ${merchantName}`}</Text>
               <Text style={styles.processingSubtitle}>
-                Keep this screen open while we securely process your transfer.
+                {accountDebit ? "Keep this screen open." : "Keep this screen open while we securely process your transfer."}
               </Text>
             </View>
 
             <View style={styles.progressSection}>
               <View style={styles.progressLabels}>
-                <Text style={styles.progressLabel}>PAYMENT PROGRESS</Text>
+                <Text style={styles.progressLabel}>{accountDebit ? "PROGRESS" : "PAYMENT PROGRESS"}</Text>
                 <Text style={styles.progressPercent}>
                   {Math.round(progress)}%
                 </Text>
@@ -759,7 +768,7 @@ const UpiScreen = () => {
               <View style={styles.processingSecureNote}>
                 <Ionicons name="lock-closed" size={13} color="#7DE3C3" />
                 <Text style={styles.processingSecureText}>
-                  Your payment is protected
+                  {accountDebit ? "Processing account debit" : "Your payment is protected"}
                 </Text>
               </View>
             </View>

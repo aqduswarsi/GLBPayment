@@ -83,7 +83,7 @@ const PaymentSuccessScreen = () => {
                     <Text style={styles.successHeadingText}>
                         {debitOnly ? 'Account debited' : upiReceipt ? 'Payment Successful' : 'Payment Success'}
                     </Text>
-                    {debitOnly && <Text style={styles.debitNote}>Debit only · Recipient unpaid</Text>}
+                    {debitOnly && <Text style={styles.debitNote}>No transfer to recipient</Text>}
                     <Text style={styles.dateTimeText}>{getPaymentDateTime()}</Text>
 
                     <View style={styles.amountContainer}>
