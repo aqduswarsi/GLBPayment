@@ -74,7 +74,7 @@ function Form({ sources }) {
       <Text style={ui.label}>{bank.BANK} · {bank.BRANCH}</Text>
       <Text style={ui.note}>IFSC {ifsc}</Text>
       {!!note.trim() && <Text style={ui.note}>{note.trim()}</Text>}
-      <Text style={ui.note}>Verify the account number and IFSC. The name is entered manually. This amount will be held until the transfer is settled.</Text>
+      <Text style={ui.note}>Verify the account number and IFSC. The name is entered manually.</Text>
       <Field label="4-digit GLB PIN" secureTextEntry keyboardType="number-pad" maxLength={4}
         autoComplete="off" value={pin} editable={!busy} onChangeText={setPin} />
       <Action label={busy ? 'Sending…' : 'Send ' + money(amount)} disabled={busy || !/^\d{4}$/.test(pin)} onPress={send} />

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Action, ServicePage, ui } from '../components/ServicePage';
@@ -7,50 +8,95 @@ import { bankApi } from '../services/bankTransfer';
 import { money } from '../services/history';
 import { colors } from '../constants/theme';
 
-function status(row) {
-  if (row.status === 'approved') return 'Transfer Successful';
-  if (row.status === 'rejected') return 'Transfer declined · No debit';
-  return 'Amount on hold · No debit yet';
+function isInitiated(row) {
+  return row?.status === 'approved' || row?.status === 'bankReview';
 }
 
-function Receipt({ row }) {
-  const progress = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const animation = Animated.timing(progress, { toValue: 1, duration: 350, useNativeDriver: true });
-    animation.start();
-    return () => animation.stop();
-  }, [progress]);
-  const paid = row.status === 'approved';
+function status(row) {
+  if (row.status === 'rejected') return 'Transfer declined · No debit';
+  if (isInitiated(row)) return 'Transfer Initiated';
+  return 'Processing';
+}
+
+function Details({ row }) {
   return (
-    <Animated.View style={[ui.card, { opacity: progress, transform: [
-      { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
-    ] }]}>
-      <View style={[ui.stack, { alignItems: 'center', paddingVertical: 12 }]}>
-        <Ionicons name={paid ? 'checkmark-circle' : 'business-outline'} color={paid ? '#087957' : colors.primary} size={44} />
-        <Text style={ui.price}>{money(row.paise / 100)}</Text>
-        <Text accessibilityLiveRegion="polite" style={ui.label}>{status(row)}</Text>
-      </View>
-      <View style={{ borderTopWidth: 1, borderColor: colors.line, borderStyle: 'dashed' }} />
+    <View style={ui.card}>
       <View style={ui.stack}>
         <Text style={ui.note}>To</Text>
-        <Text style={ui.label}>{row.bank.beneficiary}</Text>
+        <Text style={styles.name}>{row.bank.beneficiary}</Text>
         <Text selectable style={ui.label}>{row.to}</Text>
         <Text style={ui.note}>{row.bank.name} · {row.bank.branch}</Text>
         <Text style={ui.note}>IFSC {row.bank.ifsc}</Text>
       </View>
+      <View style={styles.divider} />
       <View style={ui.stack}>
         <Text style={ui.note}>From</Text>
         <Text style={ui.label}>GLB Pay •••• {String(row.account).slice(-4)}</Text>
         {!!row.bank.note && <Text style={ui.note}>Remark · {row.bank.note}</Text>}
       </View>
+      <View style={styles.divider} />
       <View style={ui.stack}>
-        <Text style={ui.note}>{new Date(row.createdAt).toLocaleString('en-IN')}</Text>
-        {!!row.decidedAt && <Text style={ui.note}>Updated · {new Date(row.decidedAt).toLocaleString('en-IN')}</Text>}
-        <Text selectable style={ui.note}>GLB reference · {row._id}</Text>
+        <Text style={ui.note}>GLB reference</Text>
+        <Text selectable style={ui.label}>{row._id}</Text>
       </View>
-    </Animated.View>
+    </View>
   );
 }
+
+function TransferPage({ row, done, back }) {
+  const scale = useRef(new Animated.Value(0.7)).current;
+  useEffect(() => {
+    const animation = Animated.spring(scale, { toValue: 1, friction: 7, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [scale]);
+  return (
+    <SafeAreaView style={styles.screen}>
+      <ScrollView style={ui.grow} contentContainerStyle={styles.content}>
+        <View style={styles.hero}>
+          <View style={styles.bar}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={back} hitSlop={10}>
+              <Ionicons name="arrow-back" color="white" size={24} />
+            </TouchableOpacity>
+            <Text style={styles.brand}>GLB Pay</Text>
+            <View style={{ width: 24 }} />
+          </View>
+          <Animated.View style={[styles.halo, { transform: [{ scale }] }]}>
+            <View style={styles.tick}>
+              <Ionicons name="paper-plane-outline" size={48} color={colors.success} />
+            </View>
+          </Animated.View>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.heading}>{status(row)}</Text>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={styles.amount}>{money(row.paise / 100)}</Text>
+          <Text style={styles.date}>{new Date(row.createdAt).toLocaleString('en-IN')}</Text>
+        </View>
+        <View style={styles.sheet}>
+          <Details row={row} />
+          <TouchableOpacity accessibilityRole="button" onPress={done} style={styles.done}>
+            <Text style={ui.buttonText}>Done</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.success },
+  content: { flexGrow: 1, backgroundColor: '#F1F8F5' },
+  hero: { backgroundColor: colors.success, alignItems: 'center', paddingHorizontal: 20, paddingBottom: 48 },
+  bar: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16 },
+  brand: { color: 'white', fontWeight: '700', fontSize: 17 },
+  halo: { padding: 10, backgroundColor: colors.glass, borderRadius: 50, marginBottom: 14 },
+  tick: { width: 72, height: 72, borderRadius: 36, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' },
+  heading: { color: 'white', fontSize: 22, fontWeight: '600', textAlign: 'center' },
+  amount: { color: 'white', fontSize: 38, fontWeight: '800', marginVertical: 6 },
+  date: { color: colors.mint, fontSize: 14 },
+  sheet: { width: '100%', alignSelf: 'center', maxWidth: 560, marginTop: -26, paddingHorizontal: 16, paddingBottom: 24, gap: 18 },
+  name: { color: colors.ink, fontWeight: '700', fontSize: 18 },
+  divider: { borderTopWidth: 1, borderColor: colors.line, borderStyle: 'dashed' },
+  done: { backgroundColor: colors.success, alignItems: 'center', borderRadius: 14, padding: 16 },
+});
 
 export default function BankReceipts() {
   const router = useRouter();
@@ -78,6 +124,10 @@ export default function BankReceipts() {
   }, [id, version]));
 
   const receipt = rows?.find(row => row._id === id);
+  const done = () => router.dismissTo('/money');
+  if (isInitiated(receipt)) {
+    return <TransferPage row={receipt} done={done} back={() => router.canGoBack() ? router.back() : done()} />;
+  }
   return (
     <ServicePage title={id ? 'Bank Transfer Receipt' : 'Other bank receipts'}>
       {!rows && !error && <ActivityIndicator color={colors.primary} />}
@@ -88,8 +138,16 @@ export default function BankReceipts() {
         <Action secondary label="Refresh" onPress={() => refresh(v => v + 1)} />
       </View>}
       {id ? <>
-        {receipt && <Receipt key={receipt._id} row={receipt} />}
-        <Action label="Done" onPress={() => router.dismissTo('/money')} />
+        {receipt && <>
+          <View style={[ui.card, { alignItems: 'center' }]}>
+            <Ionicons name="business-outline" color={colors.primary} size={38} />
+            <Text style={ui.price}>{money(receipt.paise / 100)}</Text>
+            <Text accessibilityLiveRegion="polite" style={ui.label}>{status(receipt)}</Text>
+            <Text style={ui.note}>{new Date(receipt.createdAt).toLocaleString('en-IN')}</Text>
+          </View>
+          <Details row={receipt} />
+        </>}
+        <Action label="Done" onPress={done} />
       </> : rows?.map(row => (
         <TouchableOpacity key={row._id} accessibilityRole="button" style={ui.card}
           onPress={() => router.push({ pathname: '/bank-receipts', params: { id: row._id } })}>
@@ -98,7 +156,7 @@ export default function BankReceipts() {
             <Text style={ui.label}>{money(row.paise / 100)}</Text>
           </View>
           <Text style={ui.note}>{row.bank.name} •••• {row.to.slice(-4)} · {new Date(row.createdAt).toLocaleString('en-IN')}</Text>
-          <Text style={ui.label}>{status(row)}</Text>
+          <Text style={[ui.label, isInitiated(row) && { color: colors.success }]}>{status(row)}</Text>
         </TouchableOpacity>
       ))}
     </ServicePage>
