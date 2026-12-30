@@ -61,15 +61,21 @@ function confirmed(status, transaction, request) {
 let receipt;
 
 function prepareReceipt(status, tx, request, qrName) {
+  const manual = Boolean(request.manualSettlement === true && request.paymentId &&
+    status === 200 && tx?.settlement === 'manual' && tx.debitStatus === 'posted' &&
+    tx.transactionId && tx.paymentId === request.paymentId && !tx.creditId && !tx.externalReference &&
+    tx.to?.status === 'confirmed_manually' && tx.amount === request.amount &&
+    request.receiverUpiId && !/@glbpay$/i.test(request.receiverUpiId) &&
+    tx.to.upiId === request.receiverUpiId && tx.from?.upiId === request.senderUpiId);
   const localDebit = Boolean(request.localDebit && request.receiverUpiId &&
     !/@glbpay$/i.test(request.receiverUpiId) && status === 200 && tx?.transactionId &&
     request.paymentId && tx.paymentId === request.paymentId && tx.debitStatus === 'posted' &&
     tx.to?.status === 'not_sent' && !tx.creditId && !tx.externalReference &&
     tx.to.upiId === request.receiverUpiId && tx.from?.upiId === request.senderUpiId &&
     tx.amount === request.amount && Number.isFinite(tx.remainingBalance));
-  if (!localDebit && !confirmed(status, tx, request)) return false;
+  if (!manual && !localDebit && !confirmed(status, tx, request)) return false;
   receipt = {
-    localDebit,
+    localDebit, manual,
     qrName: typeof qrName === 'string' && qrName !== tx.to.upiId?.split('@')[0]
       ? qrName.trim().slice(0, 80) : '',
     remainingBalance: tx.remainingBalance,

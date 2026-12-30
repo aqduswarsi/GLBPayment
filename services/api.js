@@ -1,4 +1,4 @@
-import { sampleCard, sampleNumber } from '../data/cards';
+import { accountCard } from '../data/cards';
 import { rates, holdings, stocks, funds } from '../data/invest';
 import { groups, extras, circles, operators, plans, providers, sampleBill, unavailable } from '../data/services';
 
@@ -130,27 +130,27 @@ export async function getFund(symbol) {
   return funds.find(item => item.symbol === symbol);
 }
 
-// In-memory demo catalogue, scoped to the mounted Money screen.
+// Only the list that opened the details screen can clear its catalogue.
 let catalogue = [];
 
-// TODO GET /cards
-export function getCards(accounts, holder) {
-  if (accounts) {
-    catalogue = accounts.map((account, index) =>
-      sampleCard(index, String(account.saving_number || 'XXXX').slice(-4), holder)
-    );
-  }
-  return catalogue;
+export async function fetchCards(token, signal) {
+  if (!token) throw new Error('Sign in to load cards');
+  const response = await fetch('https://glbpay-master.onrender.com/api/app/cards', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token },
+    signal,
+  });
+  if (!response.ok) throw new Error('Unable to load cards');
+  const { data } = await response.json();
+  return data.map(accountCard);
 }
 
-// TODO GET /cards/:id
+export function setCardCatalogue(cards, owner) {
+  if (!owner || catalogue === owner) catalogue = cards;
+}
+
 export function getCardDetails(cardId) {
-  return getCards().find(card => card.id === cardId);
-}
-
-// TODO POST /cards/:id/reveal
-export function revealCard(cardId, pin) {
-  return sampleNumber(getCardDetails(cardId), pin);
+  return catalogue.find(card => card.id === cardId);
 }
 
 // TODO PATCH /cards/:id/status

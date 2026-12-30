@@ -1,22 +1,19 @@
-// Demo only. Keep complete numbers out of the card catalogue.
-export const sampleCode = '2468';
-
-export function sampleCard(index, accountLast4, holder) {
+function accountCard(card) {
+  const blocked = card?.status === 'Blocked';
+  if (!card?.id || !/^\d{4}$/.test(card.last4) ||
+      (!blocked && (card.status !== 'Active' || typeof card.number !== 'string' ||
+        !/^\d{16}$/.test(card.number) || !card.number.endsWith(card.last4)))) {
+    throw new Error('Invalid card response');
+  }
   return {
-    id: 'sample-' + (index + 1),
-    accountLast4,
-    holder: holder || 'Sample Holder',
-    last4: String((1234 + index * 137) % 10000).padStart(4, '0'),
+    ...card,
+    displayCode: !blocked && typeof card.displayCode === 'string' && /^[1-9]\d{2}$/.test(card.displayCode)
+      ? card.displayCode : null,
+    number: blocked ? null : card.number,
     type: 'Debit / Virtual',
-    status: index % 2 ? 'Blocked' : 'Active',
-    issued: '01 Jan 2026',
-    expiry: '01/31',
     limits: { atm: '₹25,000', online: '₹50,000' },
     controls: { online: true, international: false, contactless: true, atm: true },
   };
 }
 
-export function sampleNumber(card, pin) {
-  if (card?.status !== 'Active' || pin !== sampleCode) return null;
-  return '0000'.repeat(3) + card.last4;
-}
+module.exports = { accountCard };

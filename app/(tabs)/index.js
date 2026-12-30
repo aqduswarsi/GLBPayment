@@ -1,8 +1,9 @@
+import AppIcon from '../../components/AppIcon';
 import ServiceGrid from '../../components/ServiceGrid';
 import { colors, spacing, radius, fontSizes } from '../../constants/theme';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, SafeAreaView, TouchableOpacity, ImageBackground, TextInput, Alert, Linking } from 'react-native';
-import { MaterialCommunityIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 
@@ -194,7 +195,7 @@ const GLBPayClone = () => {
         <View style={styles.quickActionsContainer}>
           <TouchableOpacity style={styles.quickActionCard} onPress={checkBalance}>
             <View style={styles.quickActionIcon}>
-              <Ionicons name="wallet-outline" size={28} color={colors.accent} />
+              <AppIcon name="wallet-outline" size={31} inverse />
             </View>
             <Text style={styles.quickActionTitle}>Check Balance</Text>
             <Text style={styles.quickActionSub}>View balance</Text>
@@ -202,7 +203,7 @@ const GLBPayClone = () => {
 
           <TouchableOpacity style={styles.quickActionCard} onPress={checkCIBIL}>
             <View style={styles.quickActionIcon}>
-              <Ionicons name="shield-checkmark-outline" size={28} color={colors.accent} />
+              <AppIcon name="shield-checkmark-outline" size={31} inverse />
             </View>
             <Text style={styles.quickActionTitle}>CIBIL Score</Text>
             <Text style={styles.quickActionSub}>Free check</Text>
@@ -210,7 +211,7 @@ const GLBPayClone = () => {
 
           <TouchableOpacity style={styles.quickActionCard} onPress={checkTransactionHistory}>
             <View style={styles.quickActionIcon}>
-              <Ionicons name="time-outline" size={28} color={colors.accent} />
+              <AppIcon name="time-outline" size={31} inverse />
             </View>
             <Text style={styles.quickActionTitle}>History</Text>
             <Text style={styles.quickActionSub}>Transactions</Text>
@@ -222,7 +223,7 @@ const GLBPayClone = () => {
         <View style={styles.actionRow}>
           {[
             { icon: 'qrcode-scan', label: 'Scan any\nQR code', route: '/scan-qr' },
-            { icon: 'bank-transfer', label: 'Pay\nwith upi', route: '/pay-with-upi' },
+            { icon: 'upi', label: 'Pay\nwith upi', route: '/pay-with-upi' },
             { icon: 'bank', label: 'Bank\ntransfer', route: '/bank-transfer' },
             { icon: 'cellphone', label: 'Mobile\nrecharge', route: '/mobile-recharge' }
           ].map((item, i) => (
@@ -231,9 +232,7 @@ const GLBPayClone = () => {
               style={styles.actionItem}
               onPress={() => router.push(item.route)}
             >
-              <View style={styles.actionIconBg}>
-                <MaterialCommunityIcons name={item.icon} size={29} color={colors.primary} />
-              </View>
+              <AppIcon name={item.icon} size={35} tile={56} />
               <Text style={styles.actionLabel}>{item.label}</Text>
             </TouchableOpacity>
           ))}
@@ -258,18 +257,18 @@ const GLBPayClone = () => {
         {/* Info Cards */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.horizontalScroll} contentContainerStyle={styles.horizontalContent}>
           <TouchableOpacity onPress={() => router.push('/qr')} style={styles.infoCard}>
-            <MaterialCommunityIcons name="qrcode" size={28} color={colors.primary} />
+            <AppIcon name="qrcode" size={30} />
             <Text style={styles.cardText}>My QR</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.infoCard} onPress={() => router.push('/qr')}>
-            <FontAwesome5 name="shield-alt" size={28} color={colors.primary} />
+          <TouchableOpacity style={styles.infoCard} onPress={() => router.push(upiLabel === 'No active UPI ID' ? '/bank-add?activate=1' : '/qr')}>
+            <AppIcon name="shield-check-outline" size={30} />
             <View>
               <Text style={styles.cardText}>UPI ID</Text>
               <Text style={styles.subText}>{upiLabel}</Text>
             </View>
           </TouchableOpacity>
           <TouchableOpacity style={styles.infoCard} onPress={() => router.push('/service/rewards')}>
-            <MaterialCommunityIcons name="trophy" size={28} color={colors.primary} />
+            <AppIcon name="trophy" size={30} />
             <Text style={styles.cardText}>Rewards</Text>
           </TouchableOpacity>
         </ScrollView>
@@ -336,10 +335,6 @@ const styles = StyleSheet.create({
   quickActionSub: { fontSize: fontSizes.micro, color: colors.lavender, textAlign: 'center', marginTop: spacing.xs },
   actionRow: { flexDirection: 'row', marginHorizontal: spacing.sm, marginVertical: spacing.xxl },
   actionItem: { flex: 1, alignItems: 'center' },
-  actionIconBg: {
-    width: 56, height: 56, backgroundColor: colors.lilac, borderRadius: radius.lg,
-    alignItems: 'center', justifyContent: 'center',
-  },
   actionLabel: { textAlign: 'center', marginTop: spacing.sm, fontSize: fontSizes.small, fontWeight: '600', color: colors.ink },
   promoWrapper: { marginHorizontal: spacing.lg, borderRadius: radius.lg, overflow: 'hidden' },
   promoContainer: { height: 158 },

@@ -8,7 +8,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSContactsUsageDescription": "Choose a phone number for Pay to Contact."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,6 +20,7 @@
       },
       "package": "com.ayodhyadham211797798.GLBPay",
       "permissions": [
+        "android.permission.READ_CONTACTS",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },

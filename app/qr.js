@@ -1,5 +1,5 @@
 import { colors, spacing, radius, fontSizes } from '../constants/theme';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import {
     View,
     Text,
@@ -10,11 +10,13 @@ import {
     Modal,
     Dimensions,
     TouchableWithoutFeedback,
+    Image,
     ActivityIndicator,
     ScrollView
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { specialQrUpiId } from '../utils/accountQr';
 import QRCode from 'react-native-qrcode-svg';
 import * as SecureStore from 'expo-secure-store';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -36,13 +38,8 @@ const QRPage = () => {
     // Dropdown open/close state
     const [dropdownOpen, setDropdownOpen] = useState(false);
 
-    // Dynamic QR & UPI Data Handler
-    const getUpiId = () => {
-        if (selectedAccount && selectedAccount.upiIds && selectedAccount.upiIds.length > 0) {
-            return selectedAccount.upiIds[0];
-        }
-        return "";
-    };
+    const specialUpi = specialQrUpiId(selectedAccount);
+    const getUpiId = () => specialUpi || selectedAccount?.upiIds?.[0] || '';
 
     const getUpiData = () => {
         const upiId = getUpiId();
@@ -51,7 +48,11 @@ const QRPage = () => {
     };
 
     const renderQr = (size, logoSize, logoBorderRadius) => {
-        if (!getUpiId()) return <Text>{loading ? 'Loading QR…' : 'No active UPI ID'}</Text>;
+        if (specialUpi) {
+            return <Image source={require('../assets/special_qr.png')}
+                resizeMode="contain" style={{ width: size, height: size }} />;
+        }
+
 
         return (
             <QRCode
@@ -91,35 +92,61 @@ const QRPage = () => {
         }
     };
 
-    // Load API Data on Component Mount
-    useEffect(() => {
-        OnTake();
-    }, []);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [retry, setRetry] = useState(0);
 
-    const OnTake = async () => {
-        try {
+    useFocusEffect(React.useCallback(() => {
+        let active = true;
+        const loadAccounts = async () => {
             setLoading(true);
-            const token = await SecureStore.getItemAsync('user_token');
-
-            const getData = await fetch(`https://glbpay-master.onrender.com/api/app/get-all-active-upi`, {
-                method: "GET",
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-
-            const getFinalDataActiveUpi = await getData.json();
-
-            if (getFinalDataActiveUpi && getFinalDataActiveUpi.data && getFinalDataActiveUpi.data.length > 0) {
-                setAccounts(getFinalDataActiveUpi.data);
-                setSelectedAccount(getFinalDataActiveUpi.data[0]); // Default select first account
+            setLoadFailed(false);
+            try {
+                const token = await SecureStore.getItemAsync('user_token');
+                const response = await fetch('https://glbpay-master.onrender.com/api/app/get-all-active-upi', {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (!response.ok && response.status !== 404) throw new Error();
+                const data = response.status === 404 ? [] : (await response.json()).data;
+                if (!Array.isArray(data)) throw new Error();
+                if (!active) return;
+                const available = data.filter(account => specialQrUpiId(account) || account?.upiIds?.[0]);
+                setAccounts(available);
+                setSelectedAccount(previous => available.find(item => item._id === previous?._id) || available[0] || null);
+            } catch {
+                if (active) setLoadFailed(true);
+            } finally {
+                if (active) setLoading(false);
             }
-        } catch (error) {
-            Alert.alert(`Somethings went wrong !`);
-        } finally {
-            setLoading(false);
-        }
-    };
+        };
+        loadAccounts();
+        return () => { active = false; };
+    }, [retry]));
+
+    if (loading || loadFailed || !getUpiId()) {
+        return (
+            <SafeAreaView style={styles.container}>
+                <View style={styles.header}>
+                    <TouchableOpacity onPress={() => router.back()} style={styles.iconButton} accessibilityLabel="Back">
+                        <Ionicons name="arrow-back" size={26} color={colors.ink} />
+                    </TouchableOpacity>
+                </View>
+                {loading ? <ActivityIndicator size="large" color={colors.primary} /> : (
+                    <TouchableOpacity
+                        style={[styles.card, { alignItems: 'center', padding: 24 }]}
+                        accessibilityRole="button"
+                        onPress={() => loadFailed ? setRetry(value => value + 1) : router.push('/bank-add?activate=1')}
+                    >
+                        <Ionicons name="qr-code-outline" size={56} color={colors.primary} />
+                        <Text style={styles.upiId}>{loadFailed ? 'Unable to load UPI ID' : 'No active UPI ID'}</Text>
+                        <Text style={styles.subText}>{loadFailed ? 'Check your connection and try again.' : 'Set your UPI PIN to get your QR code.'}</Text>
+                        <View style={styles.btnPrimary}>
+                            <Text style={styles.btnPrimaryText}>{loadFailed ? 'Try again' : 'Activate UPI'}</Text>
+                        </View>
+                    </TouchableOpacity>
+                )}
+            </SafeAreaView>
+        );
+    }
 
     const getLastFourDigits = (savingNumber) => {
         if (!savingNumber) return "0000";
@@ -200,15 +227,9 @@ const QRPage = () => {
                             </Text>
                         </View>
 
-                        {loading ? (
-                            <View style={[styles.qrWrapper, { justifyContent: 'center', alignItems: 'center', width: 250, height: 250 }]}>
-                                <ActivityIndicator size="large" color={colors.primary} />
-                            </View>
-                        ) : (
-                            <View style={styles.qrWrapper}>
-                                {renderQr(220, 50, 10)}
-                            </View>
-                        )}
+                        <View style={styles.qrWrapper}>
+                            {renderQr(220, 50, 10)}
+                        </View>
 
                         <Text style={styles.subText}>Tap to view full QR code</Text>
                     </TouchableOpacity>

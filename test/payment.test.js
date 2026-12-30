@@ -87,3 +87,19 @@ test('QR display name stays separate from the verified UPI destination', () => {
   assert.equal(getReceipt(tx.transactionId).receiverUpiId, 'test@bank');
   clearReceipt(tx.transactionId);
 });
+
+test('manual receipt requires posted debit and matching request, without a UTR', () => {
+  const { prepareReceipt, getReceipt } = require('../services/payment');
+  const req = { paymentId: 'review', manualSettlement: true, amount: 55,
+    senderUpiId: 'a@glbpay', receiverUpiId: 'b@bank' };
+  const tx = { paymentId: 'review', transactionId: 'entry', amount: 55,
+    debitStatus: 'posted', settlement: 'manual', from: { upiId: req.senderUpiId },
+    to: { upiId: req.receiverUpiId, status: 'confirmed_manually' } };
+  for (const code of [202, 422, 500]) assert.equal(prepareReceipt(code, tx, req), false);
+  for (const patch of [{ amount: 56 }, { paymentId: 'other' }, { debitStatus: 'pending' },
+    { to: { upiId: 'c@bank', status: 'confirmed_manually' } }]) {
+    assert.equal(prepareReceipt(200, { ...tx, ...patch }, req), false);
+  }
+  assert.equal(prepareReceipt(200, tx, req), true);
+  assert.equal(getReceipt('entry').manual, true);
+});

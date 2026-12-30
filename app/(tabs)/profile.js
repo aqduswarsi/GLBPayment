@@ -1,8 +1,9 @@
+import AppIcon from '../../components/AppIcon';
 import { colors, spacing, radius, fontSizes } from '../../constants/theme';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ImageBackground, Dimensions, Alert } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as Clipboard from 'expo-clipboard';
 
@@ -66,7 +67,8 @@ const Profile = () => {
   };
 
   // Fetch Consumer Profile & Active GLB  API Logic
-  useEffect(() => {
+  useFocusEffect(React.useCallback(() => {
+    let active = true;
     const fetchUserProfileAndUpi = async () => {
       try {
         const token = await SecureStore.getItemAsync('user_token');
@@ -84,6 +86,7 @@ const Profile = () => {
           });
 
           const profileResult = await profileResponse.json();
+          if (!active) return;
           const userData = profileResult?.data || profileResult?.user || profileResult || {};
 
           // Extract name, initials, and phone
@@ -97,10 +100,6 @@ const Profile = () => {
             setPhoneNumber(userData.phone || userData.mobile);
           }
 
-          if (userData?.upiId) {
-            setUpiId(userData.upiId);
-          }
-
           // 2. Fetch All Active GLB  API
           const upiResponse = await fetch('https://glbpay-master.onrender.com/api/app/get-all-active-upi', {
             method: 'GET',
@@ -109,21 +108,19 @@ const Profile = () => {
 
           const upiResult = await upiResponse.json();
 
-          // Pick the first upiId from the first account in response
-          if (upiResult?.data && Array.isArray(upiResult.data) && upiResult.data.length > 0) {
-            const firstAccount = upiResult.data[0];
-            if (firstAccount?.upiIds && Array.isArray(firstAccount.upiIds) && firstAccount.upiIds.length > 0) {
-              setUpiId(firstAccount.upiIds[0]);
-            }
-          }
+          if (!active) return;
+          const id = upiResult?.data?.[0]?.upiIds?.[0];
+          setUpiId(id || (upiResponse.status === 404 || upiResponse.ok ? null : 'Unavailable'));
         }
       } catch (error) {
+        if (active) setUpiId('Unavailable');
         console.error('Error fetching profile or active GLB  data:', error);
       }
     };
 
     fetchUserProfileAndUpi();
-  }, []);
+    return () => { active = false; };
+  }, []));
 
   return (
     <View style={styles.container}>
@@ -141,11 +138,17 @@ const Profile = () => {
 
               {/* GLB  ID + Copy Option */}
               <View style={styles.upiRow}>
-                <Text style={styles.upiId}>GLB  ID: {upiId}</Text>
+                {upiId === null ? (
+                  <TouchableOpacity onPress={() => router.push('/bank-add?activate=1')}>
+                    <Text style={styles.upiId}>No active UPI ID · Activate UPI</Text>
+                  </TouchableOpacity>
+                ) : <Text style={styles.upiId}>GLB ID: {upiId}</Text>}
+                {upiId?.includes('@') && (
                 <TouchableOpacity onPress={handleCopyUpi} style={styles.copyBtn} activeOpacity={0.7}>
                   <Ionicons name={isCopied ? "checkmark-circle" : "copy-outline"} size={18} color={isCopied ? colors.accent : colors.white} />
                   {isCopied && <Text style={styles.copiedText}>Copied</Text>}
                 </TouchableOpacity>
+                )}
               </View>
             </View>
 
@@ -158,7 +161,7 @@ const Profile = () => {
                 onPress={() => router.push('/qr')}
                 activeOpacity={0.8}
               >
-                <MaterialCommunityIcons name="qrcode" size={20} color={colors.white} />
+                <AppIcon name="qrcode" size={20} inverse />
               </TouchableOpacity>
             </View>
           </View>
@@ -177,9 +180,7 @@ const Profile = () => {
                 onPress={() => router.push('/bank-add')}
                 activeOpacity={0.7}
               >
-                <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="bank" size={28} color={colors.primary} />
-                </View>
+                <AppIcon name="bank" size={33} tile={54} />
                 <Text style={styles.paymentLabel}>Bank Account</Text>
               </TouchableOpacity>
 
@@ -189,21 +190,17 @@ const Profile = () => {
                 onPress={() => handleOptionPress('Credit Card')}
                 activeOpacity={0.7}
               >
-                <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="credit-card" size={28} color={colors.primary} />
-                </View>
+                <AppIcon name="credit-card" size={33} tile={54} />
                 <Text style={styles.paymentLabel}>Credit Card</Text>
               </TouchableOpacity>
 
-              {/* Debit Card - No Navigation */}
+              {/* Debit Card */}
               <TouchableOpacity
                 style={styles.paymentItem}
-                onPress={() => handleOptionPress('Debit Card')}
+                onPress={() => router.push('/card')}
                 activeOpacity={0.7}
               >
-                <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="card" size={28} color={colors.primary} />
-                </View>
+                <AppIcon name="card" size={33} tile={54} />
                 <Text style={styles.paymentLabel}>Debit Card</Text>
               </TouchableOpacity>
 
@@ -213,9 +210,7 @@ const Profile = () => {
                 onPress={() => handleOptionPress('GLB  Lite')}
                 activeOpacity={0.7}
               >
-                <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="lightning-bolt" size={28} color={colors.primary} />
-                </View>
+                <AppIcon name="lightning-bolt" size={33} tile={54} />
                 <Text style={styles.paymentLabel}>GLB  Lite</Text>
               </TouchableOpacity>
 
@@ -225,9 +220,7 @@ const Profile = () => {
                 onPress={() => handleOptionPress('Net Banking')}
                 activeOpacity={0.7}
               >
-                <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="bank-transfer" size={28} color={colors.primary} />
-                </View>
+                <AppIcon name="bank-transfer" size={33} tile={54} />
                 <Text style={styles.paymentLabel}>Net Banking</Text>
               </TouchableOpacity>
 
@@ -237,9 +230,7 @@ const Profile = () => {
                 onPress={() => handleOptionPress('Wallet')}
                 activeOpacity={0.7}
               >
-                <View style={styles.paymentIconBg}>
-                  <MaterialCommunityIcons name="wallet" size={28} color={colors.primary} />
-                </View>
+                <AppIcon name="wallet" size={33} tile={54} />
                 <Text style={styles.paymentLabel}>Wallet</Text>
               </TouchableOpacity>
 
@@ -284,6 +275,13 @@ const Profile = () => {
                 action: 'navigate'
               },
               {
+                icon: 'upi',
+                label: 'Activate UPI',
+                sub: 'Set a UPI PIN for your savings account',
+                route: '/bank-add?activate=1',
+                action: 'navigate'
+              },
+              {
                 icon: 'dialpad',
                 label: 'Change MPIN',
                 sub: 'Update your 4-digit UPI PIN',
@@ -310,7 +308,7 @@ const Profile = () => {
                 }}
                 activeOpacity={0.7}
               >
-                <MaterialCommunityIcons name={item.icon} size={23} color={colors.primary} />
+                <AppIcon name={item.icon} size={24} tile={38} />
                 <View style={{ flex: 1, marginLeft: 15 }}>
                   <Text style={styles.itemLabel}>{item.label}</Text>
                   {item.sub && <Text style={styles.itemSub}>{item.sub}</Text>}
@@ -432,19 +430,9 @@ const styles = StyleSheet.create({
     width: '30%',
     marginBottom: 15,
   },
-  paymentIconBg: {
-    width: 50,
-    height: 50,
-    borderRadius: radius.md,
-    backgroundColor: colors.lilac,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-    borderWidth: 1,
-    borderColor: colors.line
-  },
   paymentLabel: {
-    fontSize: 11,
+    marginTop: spacing.sm,
+    fontSize: fontSizes.caption,
     textAlign: 'center',
     fontWeight: '600',
     color: colors.ink

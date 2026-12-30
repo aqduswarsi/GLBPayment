@@ -1,6 +1,6 @@
-import { colors, spacing, radius, fontSizes } from '../../constants/theme';
+import { colors, spacing, fontSizes } from '../../constants/theme';
 import { Tabs } from 'expo-router';
-import { Ionicons, FontAwesome } from '@expo/vector-icons'; // FontAwesome import kiya
+import AppIcon from '../../components/AppIcon';
 import { StatusBar } from 'expo-status-bar';
 
 export default function TabLayout() {
@@ -14,9 +14,7 @@ export default function TabLayout() {
           tabBarActiveTintColor: colors.primary,
           tabBarInactiveTintColor: colors.hint,
 
-          tabBarActiveBackgroundColor: colors.lilac,
           tabBarItemStyle: {
-            borderRadius: radius.lg,
             marginHorizontal: spacing.sm,
             marginBottom: spacing.xs,
           },
@@ -45,7 +43,7 @@ export default function TabLayout() {
           name="index"
           options={{
             title: 'GLB',
-            tabBarIcon: ({ color }) => <Ionicons name="home" size={23} color={color} />,
+            tabBarIcon: ({ focused }) => <AppIcon name="home" size={26} muted={!focused} />,
           }}
         />
 
@@ -54,7 +52,7 @@ export default function TabLayout() {
           name="money" // Ya jo aapka file name hai
           options={{
             title: 'Money',
-            tabBarIcon: ({ color }) => <FontAwesome name="rupee" size={23} color={color} />,
+            tabBarIcon: ({ focused }) => <AppIcon name="wallet" size={26} muted={!focused} />,
           }}
         />
 
@@ -63,7 +61,7 @@ export default function TabLayout() {
           name="profile"
           options={{
             title: 'You',
-            tabBarIcon: ({ color }) => <Ionicons name="person-outline" size={23} color={color} />,
+            tabBarIcon: ({ focused }) => <AppIcon name="account-outline" size={26} muted={!focused} />,
           }}
         />
       </Tabs>

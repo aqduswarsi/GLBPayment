@@ -1,3 +1,5 @@
+import { loadSavingsAccounts } from '../services/savingsAccounts';
+import AppIcon from '../components/AppIcon';
 import { colors, spacing, radius, fontSizes } from '../constants/theme';
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import {
@@ -19,13 +21,15 @@ import {
     FlatList
 } from 'react-native';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 
 const { width, height } = Dimensions.get('window');
 
 const BankAdd = () => {
     const router = useRouter();
+    const { activate } = useLocalSearchParams();
+    const activationOnly = activate === '1';
 
     // Main Accounts State
     const [accounts, setAccounts] = useState([]);
@@ -38,6 +42,7 @@ const BankAdd = () => {
     // Modal & Inactive Accounts State
     const [isModalVisible, setIsModalVisible] = useState(false);
     const [inactiveAccounts, setInactiveAccounts] = useState([]);
+    const [inactiveError, setInactiveError] = useState(false);
     const [loadingInactive, setLoadingInactive] = useState(false);
 
     // Modal Flow States
@@ -143,34 +148,26 @@ const BankAdd = () => {
     };
 
     // 3. Open Modal and Fetch Inactive Accounts
-    const handleOpenAddBankModal = async () => {
+    const handleOpenAddBankModal = useCallback(async () => {
         setIsModalVisible(true);
         setModalStep('LIST');
         setLoadingInactive(true);
 
+        setInactiveError(false);
         try {
             const token = await SecureStore.getItemAsync('user_token');
-            const response = await fetch('https://glbpay-master.onrender.com/api/app/get-all-inactive-upi', {
-                method: 'GET',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json',
-                },
-            });
-            const result = await response.json();
-
-            if (result && result.data && Array.isArray(result.data)) {
-                setInactiveAccounts(result.data);
-            } else {
-                setInactiveAccounts([]);
-            }
-        } catch (error) {
-            console.error('Error fetching inactive accounts:', error);
-            Alert.alert('Error', 'Unable to fetch inactive accounts');
+            const savings = await loadSavingsAccounts(token);
+            setInactiveAccounts(savings.filter(account => !account.isUpiActive));
+        } catch {
+            setInactiveError(true);
         } finally {
             setLoadingInactive(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        if (activationOnly) handleOpenAddBankModal();
+    }, [activationOnly, handleOpenAddBankModal]);
 
     // --- HANDLER FOR "ADD ANOTHER BANK" ---
     const handleOpenAddAnotherBankModal = useCallback(() => {
@@ -433,6 +430,7 @@ const BankAdd = () => {
             if (response.ok || result?.msg?.includes('success') || result?.data?.isUpiActive) {
                 Alert.alert('Success ', result?.msg || 'UPI activated successfully!');
                 closeModal();
+                if (activationOnly) return;
                 fetchData();
                 fetchLinkedBanks();
             } else {
@@ -453,7 +451,8 @@ const BankAdd = () => {
         setSelectedAccount(null);
         setUpiPin('');
         setConfirmPin('');
-    }, []);
+        if (activationOnly) router.back();
+    }, [activationOnly, router]);
 
     const currentPinText = pinStep === 'ENTER_PIN' ? upiPin : confirmPin;
 
@@ -487,7 +486,7 @@ const BankAdd = () => {
         return (
             <TouchableOpacity key={item._id || index} style={styles.bankCard} activeOpacity={0.8}>
                 <View style={styles.bankLogoBox}>
-                    <MaterialCommunityIcons name="bank" size={24} color={colors.primary} />
+                    <AppIcon name="bank" size={24} />
                 </View>
                 <View style={styles.bankInfo}>
                     <Text style={styles.bankName}>{bankName} • {last4Digits}</Text>
@@ -575,7 +574,7 @@ const BankAdd = () => {
                     {/* Add Bank Account Button */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={handleOpenAddBankModal}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="bank-plus" size={22} color={colors.primary} />
+                            <AppIcon name="bank-plus" size={22} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>Add bank account</Text>
@@ -587,7 +586,7 @@ const BankAdd = () => {
                     {/* Add Another Bank Option */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={handleOpenAddAnotherBankModal}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="bank-transfer-in" size={22} color={colors.primary} />
+                            <AppIcon name="bank-transfer-in" size={22} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>Add another bank</Text>
@@ -599,7 +598,7 @@ const BankAdd = () => {
                     {/* Scan QR Code */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/scan-qr')}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="qrcode-scan" size={22} color={colors.primary} />
+                            <AppIcon name="qrcode-scan" size={22} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>Scan QR code</Text>
@@ -611,7 +610,7 @@ const BankAdd = () => {
                     {/* My QR Code */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/qr')}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="qrcode" size={22} color={colors.primary} />
+                            <AppIcon name="qrcode" size={22} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>My QR code</Text>
@@ -623,7 +622,7 @@ const BankAdd = () => {
                     {/* Transaction History */}
                     <TouchableOpacity style={styles.actionCard} activeOpacity={0.7} onPress={() => router.push('/money')}>
                         <View style={styles.actionIconBox}>
-                            <MaterialCommunityIcons name="history" size={22} color={colors.primary} />
+                            <AppIcon name="history" size={22} />
                         </View>
                         <View style={styles.actionTextContainer}>
                             <Text style={styles.actionTitle}>Transaction history</Text>
@@ -641,13 +640,13 @@ const BankAdd = () => {
                 animationType="slide"
                 transparent={modalStep === 'LIST'}
                 statusBarTranslucent={modalStep === 'PIN_KEYPAD'}
-                onRequestClose={closeModal}
+                onRequestClose={() => { if (!activating) closeModal(); }}
             >
                 {modalStep === 'LIST' ? (
                     <View style={styles.modalOverlay}>
                         <View style={styles.modalContainer}>
                             <View style={styles.modalHeader}>
-                                <Text style={styles.modalHeaderTitle}>Select Bank Account</Text>
+                                <Text style={styles.modalHeaderTitle}>{activationOnly ? 'Activate UPI' : 'Select Bank Account'}</Text>
                                 <TouchableOpacity onPress={closeModal} style={styles.closeBtn}>
                                     <Ionicons name="close" size={22} color="#333" />
                                 </TouchableOpacity>
@@ -659,6 +658,11 @@ const BankAdd = () => {
                                         <ActivityIndicator size="large" color="#004A99" />
                                         <Text style={styles.loadingText}>Searching inactive bank accounts...</Text>
                                     </View>
+                                ) : inactiveError ? (
+                                    <TouchableOpacity style={styles.noDataContainer} accessibilityRole="button"
+                                        onPress={handleOpenAddBankModal}>
+                                        <Text style={styles.noDataText}>Unable to load accounts. Tap to retry.</Text>
+                                    </TouchableOpacity>
                                 ) : inactiveAccounts.length > 0 ? (
                                     <ScrollView showsVerticalScrollIndicator={false}>
                                         {inactiveAccounts.map((item) => (
@@ -683,7 +687,7 @@ const BankAdd = () => {
                                 ) : (
                                     <View style={styles.noDataContainer}>
                                         <MaterialCommunityIcons name="alert-circle-outline" size={40} color="#888" />
-                                        <Text style={styles.noDataText}>No inactive bank account found.</Text>
+                                        <Text style={styles.noDataText}>No savings account available for UPI activation.</Text>
                                     </View>
                                 )}
                             </View>

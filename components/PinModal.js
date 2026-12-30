@@ -3,7 +3,7 @@ import { Modal, Platform, SafeAreaView, StatusBar, StyleSheet, Text, TouchableOp
 import { Ionicons } from '@expo/vector-icons';
 
 export default function PinModal({
-  visible, lastFour, pinLength, entered, onClose, onDigit, onBackspace, onSubmit, demoCode,
+  visible, lastFour, pinLength, entered, onClose, onDigit, onBackspace, onSubmit,
 }) {
   return (
     <Modal
@@ -40,7 +40,7 @@ export default function PinModal({
         <View style={styles.balancePinBanner}>
           <View>
             <Text style={styles.balancePinTitle}>
-              {demoCode ? 'Show sample card' : 'Check account balance'}
+              Check account balance
             </Text>
             <Text style={styles.balancePinSubtitle}>
               Account ••••
@@ -53,7 +53,7 @@ export default function PinModal({
         </View>
 
         <View style={styles.pinCenter}>
-          <Text style={styles.enterPinTitle}>{demoCode ? 'Sample PIN ' + demoCode : 'Enter your PIN'}</Text>
+          <Text style={styles.enterPinTitle}>Enter your PIN</Text>
           <View style={styles.circlesRow}>
             {Array.from({ length: pinLength }, (_, index) => (
               <View
@@ -74,7 +74,7 @@ export default function PinModal({
             color="#666"
           />
           <Text style={styles.warningText}>
-            {demoCode ? 'Do not enter your real UPI PIN' : 'Never share your UPI PIN with anyone'}
+            Never share your UPI PIN with anyone
           </Text>
         </View>
 

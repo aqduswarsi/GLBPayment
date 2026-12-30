@@ -1,11 +1,15 @@
+import TransactionReceipt from '../../components/TransactionReceipt';
+import { money } from '../../services/history';
+import { loadSavingsAccounts } from '../../services/savingsAccounts';
 import PinModal from '../../components/PinModal';
 import CardView from '../../components/CardView';
-import { getCards } from '../../services/api';
+import useDebitCards from '../../hooks/useDebitCards';
 import { colors, spacing, radius, fontSizes } from '../../constants/theme';
 import React, { useState, useEffect } from 'react';
 import {
     View,
     Text,
+    TextInput,
     StyleSheet,
     ScrollView,
     ImageBackground,
@@ -36,15 +40,13 @@ const Money = () => {
     const [loading, setLoading] = useState(true);
     const [userProfile, setUserProfile] = useState(null);
 
-    const [cards, setCards] = useState([]);
+    const { cards, state: cardState, openCard, retry: retryCards } = useDebitCards();
     const { width: screenWidth } = useWindowDimensions();
 
-    useEffect(() => {
-        setCards(getCards(accounts, userProfile?.name || userProfile?.fullName));
-        return () => { getCards([]); };
-    }, [accounts, userProfile]);
-
     // Dynamic Transaction History States
+    const [selectedTxn, setSelectedTxn] = useState(null);
+    const [query, setQuery] = useState('');
+    const [txnError, setTxnError] = useState(false);
     const [transactions, setTransactions] = useState([]);
     const [loadingTxn, setLoadingTxn] = useState(false);
     const [showAllTxn, setShowAllTxn] = useState(false);
@@ -62,7 +64,6 @@ const Money = () => {
     const [showBalanceModal, setShowBalanceModal] = useState(false);
 
     useEffect(() => {
-        fetchActiveAccounts();
         fetchUserProfile();
     }, []);
 
@@ -103,33 +104,25 @@ const Money = () => {
         }
     };
 
-    const fetchActiveAccounts = async () => {
-        try {
-            setLoading(true);
-            const token = await SecureStore.getItemAsync('user_token');
+    const [accountError, setAccountError] = useState(false);
+    const [attempt, setAttempt] = useState(0);
 
-            const response = await fetch(`https://glbpay-master.onrender.com/api/app/get-all-active-upi`, {
-                method: "GET",
-                headers: {
-                    'Authorization': `Bearer ${token}`
-                }
-            });
-
-            const jsonResult = await response.json();
-
-            if (jsonResult && jsonResult.data) {
-                setAccounts(jsonResult.data);
-            }
-        } catch (error) {
-            Alert.alert(`Something went wrong!`);
-        } finally {
-            setLoading(false);
-        }
-    };
+    useFocusEffect(React.useCallback(() => {
+        let active = true;
+        setLoading(true);
+        setAccountError(false);
+        SecureStore.getItemAsync('user_token')
+            .then(token => loadSavingsAccounts(token))
+            .then(data => { if (active) setAccounts(data); })
+            .catch(() => { if (active) setAccountError(true); })
+            .finally(() => { if (active) setLoading(false); });
+        return () => { active = false; };
+    }, [attempt]));
 
     const fetchTransactions = async () => {
         try {
             setLoadingTxn(true);
+            setTxnError(false);
             const token = await SecureStore.getItemAsync('user_token');
 
             const response = await fetch(`https://glbpay-master.onrender.com/api/app/all-txn`, {
@@ -141,11 +134,12 @@ const Money = () => {
 
             const jsonResult = await response.json();
 
-            if (jsonResult && jsonResult.data) {
-                setTransactions(jsonResult.data);
-            }
-        } catch (error) {
-            console.log("Transaction load error:", error);
+            if (response.status === 404) setTransactions([]);
+            else if (response.ok && Array.isArray(jsonResult.data)) setTransactions(jsonResult.data);
+            else throw new Error('History unavailable');
+        } catch {
+            setTransactions([]);
+            setTxnError(true);
         } finally {
             setLoadingTxn(false);
         }
@@ -154,17 +148,6 @@ const Money = () => {
     useFocusEffect(React.useCallback(() => {
         fetchTransactions();
     }, []));
-
-    // A ledger entry alone does not prove that a recipient was credited.
-    const handleTransactionClick = (item) => {
-        const details = [
-            item.type === 'CREDIT' ? 'Credit' : 'Debit',
-            'Account •••• ' + getLastFourDigits(item.account),
-            formatTxnDate(item.date),
-            'Reference ' + (item.transactionId || item.id || 'unavailable'),
-        ];
-        Alert.alert('Transaction ₹' + Number(item.amount).toFixed(2), details.join('\n'));
-    };
 
     // 🔥 GET BASE64 LOGO - Fixed version
     const getBase64Logo = async () => {
@@ -201,9 +184,10 @@ const Money = () => {
                 year: 'numeric'
             });
 
-            const filterLabel = dateFilter === 'ALL' ? 'All Transactions' :
+            const period = dateFilter === 'ALL' ? 'All Transactions' :
                 dateFilter === 'TODAY' ? 'Today' :
                     dateFilter === 'YESTERDAY' ? 'Yesterday' : 'Last 7 Days';
+            const filterLabel = query.trim() ? period + ' · Search results only' : period;
 
             // Prepare transaction rows (IndusInd-style: Date | Particulars | Ref | Withdrawal | Deposit)
             let transactionRows = '';
@@ -219,7 +203,7 @@ const Money = () => {
                 `;
             } else {
                 filteredTxn.forEach((item) => {
-                    const displayName = item.name || item.desc || 'Transfer';
+                    const displayName = getTxnDisplayDetails(item).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                     const isCredit = item.type === 'CREDIT';
                     const date = item.date ? new Date(item.date).toLocaleDateString('en-IN', {
                         day: '2-digit',
@@ -450,9 +434,12 @@ const Money = () => {
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
         const yesterdayStart = todayStart - 24 * 60 * 60 * 1000;
         const yesterdayEnd = todayStart;
-        const sevenDaysAgoStart = todayStart - 7 * 24 * 60 * 60 * 1000;
+        const sevenDaysAgoStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime();
 
+        const search = query.trim().toLowerCase();
         return transactions.filter(item => {
+            if (search && ![item.name, item.address, item.amount, item.type, item.transactionId || item.id]
+                .some(value => String(value ?? '').toLowerCase().includes(search))) return false;
             if (!item.date) return false;
             const itemTime = new Date(item.date).getTime();
 
@@ -576,6 +563,8 @@ const Money = () => {
         <StatusBar barStyle="dark-content" backgroundColor={colors.paper} />
         <ScrollView
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingBottom: spacing.xl }}
         >
           <ImageBackground
@@ -600,9 +589,15 @@ const Money = () => {
                   <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={styles.loadingText}>Fetching accounts...</Text>
                 </View>
+              ) : accountError ? (
+                <TouchableOpacity style={styles.emptyContainer} accessibilityRole="button"
+                  onPress={() => setAttempt(value => value + 1)}>
+                  <Text style={styles.emptyText}>Unable to load accounts</Text>
+                  <Text style={styles.checkBalance}>Try again</Text>
+                </TouchableOpacity>
               ) : accounts.length === 0 ? (
                 <View style={styles.emptyContainer}>
-                  <Text style={styles.emptyText}>No active accounts found</Text>
+                  <Text style={styles.emptyText}>No savings account linked to this membership.</Text>
                 </View>
               ) : (
                 accounts.map((bank, index) => (
@@ -618,21 +613,28 @@ const Money = () => {
                       <Text style={styles.accountType}>Savings account</Text>
                     </View>
                     <TouchableOpacity
-                      onPress={() => triggerCheckBalance(bank)}
+                      onPress={() => bank.isUpiActive
+                        ? triggerCheckBalance(bank)
+                        : router.push('/bank-add?activate=1')}
                       disabled={isProcessing}
                     >
-                      <Text style={styles.checkBalance}>Check balance</Text>
+                      <Text style={styles.checkBalance}>{bank.isUpiActive ? 'Check balance' : 'Activate UPI'}</Text>
                     </TouchableOpacity>
                   </View>
                 ))
               )}
             </View>
 
+            {cardState === 'error' && (
+              <TouchableOpacity accessibilityRole="button" onPress={retryCards}
+                style={styles.section}>
+                <Text style={styles.accountType}>Unable to load cards. Tap to retry.</Text>
+              </TouchableOpacity>
+            )}
             {cards.length > 0 && (
               <View style={{ marginBottom: spacing.xl }}>
                 <View style={styles.historyHeader}>
                   <Text style={styles.bankName}>My Cards</Text>
-                  <Text style={styles.accountType}>Sample data</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ gap: spacing.md }}>
@@ -640,7 +642,7 @@ const Money = () => {
                     <TouchableOpacity key={card.id} accessibilityRole="button"
                       accessibilityLabel={`Debit card ending ${card.last4}, ${card.status}, account ending ${card.accountLast4}`}
                       style={{ width: Math.min(400, screenWidth - (cards.length > 1 ? 56 : 32)) }}
-                      onPress={() => router.push({ pathname: '/card/[id]', params: { id: card.id } })}>
+                      onPress={() => openCard(card)}>
                       <CardView card={card} />
                       <Text style={styles.accountType}>Savings account •••• {card.accountLast4}</Text>
                     </TouchableOpacity>
@@ -649,6 +651,9 @@ const Money = () => {
               </View>
             )}
 
+            <TouchableOpacity accessibilityRole="button" style={styles.section} onPress={() => router.push('/bank-receipts')}>
+              <Text style={styles.bankName}>Other bank receipts  ›</Text>
+            </TouchableOpacity>
             {/* Transaction History Section */}
             <View style={styles.historySection}>
               <View style={styles.historyHeader}>
@@ -692,6 +697,16 @@ const Money = () => {
                 </View>
               </View>
 
+              <View style={styles.search}>
+                <Ionicons name="search-outline" color={colors.muted} size={18} />
+                <TextInput style={{ flex: 1, color: colors.ink, paddingVertical: 10 }}
+                  accessibilityLabel="Search transactions" placeholder="Name, amount or transaction ID"
+                  placeholderTextColor={colors.hint} value={query} autoCorrect={false}
+                  onChangeText={value => { setQuery(value); setShowAllTxn(false); }} />
+                {!!query && <TouchableOpacity accessibilityLabel="Clear search" hitSlop={10} onPress={() => setQuery('')}>
+                  <Ionicons name="close-circle" size={20} color={colors.muted} />
+                </TouchableOpacity>}
+              </View>
               {/* Date Filter Tabs Container */}
               <View style={styles.filterContainer}>
                 {["ALL", "TODAY", "YESTERDAY", "7_DAYS"].map((filterType) => (
@@ -723,10 +738,14 @@ const Money = () => {
                   <ActivityIndicator size="small" color={colors.primary} />
                   <Text style={styles.loadingText}>Loading statements...</Text>
                 </View>
+              ) : txnError ? (
+                <TouchableOpacity onPress={fetchTransactions} style={styles.emptyContainer}>
+                  <Text style={styles.seeAll}>Could not load history. Tap to retry.</Text>
+                </TouchableOpacity>
               ) : visibleTransactions.length === 0 ? (
                 <View style={styles.emptyContainer}>
                   <Text style={styles.emptyText}>
-                    No statements record found
+                    No matching transactions
                   </Text>
                 </View>
               ) : (
@@ -737,7 +756,8 @@ const Money = () => {
                     <TouchableOpacity
                       key={item.id || index}
                       style={styles.historyItem}
-                      onPress={() => handleTransactionClick(item)}
+                      accessibilityRole="button"
+                      onPress={() => setSelectedTxn(item)}
                       activeOpacity={0.7}
                     >
                       <View
@@ -760,8 +780,8 @@ const Money = () => {
                         <Text style={styles.historyName} numberOfLines={1}>
                           {displayName}
                         </Text>
-                        <Text style={styles.historyDate}>
-                          {formatTxnDate(item.date)}
+                        <Text style={styles.historyDate} numberOfLines={2}>
+                          {item.notSent ? "UPI not sent" : isCredit ? "Received" : "Debited"} · {formatTxnDate(item.date)}
                         </Text>
                       </View>
                       <Text
@@ -770,8 +790,9 @@ const Money = () => {
                           { color: isCredit ? colors.success : colors.primary },
                         ]}
                       >
-                        {isCredit ? `+ ₹${item.amount}` : `₹${item.amount}`}
+                        {isCredit ? "+" : "−"}{money(item.amount)}
                       </Text>
+                      <Ionicons name="chevron-forward" size={16} color={colors.hint} />
                     </TouchableOpacity>
                   );
                 })
@@ -779,6 +800,9 @@ const Money = () => {
             </View>
           </View>
         </ScrollView>
+
+        {selectedTxn && <TransactionReceipt item={selectedTxn} onClose={() => setSelectedTxn(null)}
+          onRepeat={route => { setSelectedTxn(null); router.push(route); }} />}
 
         {/* UPI PIN confirmation is required only in the mobile app. */}
         <PinModal
@@ -842,7 +866,7 @@ const styles = StyleSheet.create({
     accountType: { color: colors.muted, fontSize: fontSizes.small, marginTop: spacing.xs },
     checkBalance: { color: colors.primary, fontSize: fontSizes.small, fontWeight: '700' },
 
-    historyHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
+    historyHeader: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
     sectionTitle: { color: colors.deep, fontSize: fontSizes.lead, fontWeight: '800' },
     seeAll: { color: colors.primary, fontWeight: '700', fontSize: fontSizes.input },
 
@@ -869,6 +893,8 @@ const styles = StyleSheet.create({
     filterTabText: { fontSize: fontSizes.small, fontWeight: '600', color: colors.muted },
     activeFilterTabText: { color: colors.white, fontWeight: '700' },
 
+    search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 44,
+        backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, borderRadius: 12, marginBottom: 12 },
     historyItem: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -880,7 +906,7 @@ const styles = StyleSheet.create({
     avatar: { width: 45, height: 45, borderRadius: 22.5, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line },
     historyName: { color: colors.ink, fontWeight: '700', fontSize: fontSizes.body},
     historyDate: { color: colors.muted, fontSize: fontSizes.caption, marginTop: 2 },
-    historyAmount: { fontWeight: '800', fontSize: 17 },
+    historyAmount: { fontWeight: '800', fontSize: 15, marginLeft: 4 },
 
     loaderContainer: { padding: spacing.xl, alignItems: 'center', justifyContent: 'center' },
     loadingText: { marginTop: 10, color: colors.muted, fontSize: fontSizes.body, fontWeight: '500' },

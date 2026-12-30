@@ -36,8 +36,7 @@ const UpiScreen = () => {
   const external = !request.error && !request.internal && flowType !== "bank";
   const [paymentId, setPaymentId] = useState(null);
   const [limit, setLimit] = useState(null);
-  const [localDebit, setLocalDebit] = useState(false);
-  const accountDebit = external && localDebit;
+  const [review, setReview] = useState(null);
   const receiverUpiId = request.recipient || "";
   const merchantName = request.name || "Payment";
   const [enabled, setEnabled] = useState(false);
@@ -87,10 +86,15 @@ const UpiScreen = () => {
 
       if (result && result.data && result.data.length > 0) {
         setEnabled(result.glbTransfers === true);
-        setLocalDebit(result.localDebit === true);
-        setPaymentId(result.externalTransfers === true || result.localDebit === true ? result.paymentId : null);
+        setPaymentId(result.paymentId || null);
         setAccounts(result.data);
-        setSelectedAccount(result.data[0]);
+        const account = result.data.find(item => item._id === selectedAccount?._id) || result.data[0];
+        setSelectedAccount(account);
+        if (external && !result.paymentId) {
+          Alert.alert("Could not start payment", "Please try again in a moment.");
+          return;
+        }
+        return account;
       } else {
         Alert.alert("Error", "No active bank accounts found.");
       }
@@ -135,20 +139,20 @@ const UpiScreen = () => {
     if (loading) return "Loading…";
     if (!request.internal && !external) return "Payment unavailable";
     if (isProcessing) return "Processing...";
-    if (external) return accountDebit ? "Continue to PIN" : "Pay";
+    if (external) return "Pay";
     return flowType === "bank" ? "Transfer to GLB Pay" : "Pay with UPI";
   };
 
-  const handlePayWithUpiClick = () => {
-    if (external && !paymentId) return Alert.alert("Refresh payment details", "Reopen this screen to refresh your account details.");
-    if (!selectedAccount || isProcessing) {
-      return;
-    }
+  const handlePayWithUpiClick = async () => {
+    if (loading || isProcessing) return;
+    const account = external && (!selectedAccount || !paymentId)
+      ? await fetchActiveAccounts() : selectedAccount;
+    if (!account) return;
 
     if (request.error) return Alert.alert("Payment unavailable", request.error);
     if (!request.internal && !external) return Alert.alert("External payments unavailable", "No money was sent.");
-    if (!enabled) return Alert.alert("Payments unavailable", "The server cannot confirm recipient credits yet.");
-    if (flowType !== "bank" && !senderUpiId) return Alert.alert("Select an account with an active UPI ID.");
+    if (!external && !enabled) return Alert.alert("Payments unavailable", "The server cannot confirm recipient credits yet.");
+    if (flowType !== "bank" && !account.upiIds?.[0]) return Alert.alert("Select an account with an active UPI ID.");
     if (!validAmount(amount)) {
       return Alert.alert("Invalid amount", "Enter ₹1 to ₹2,00,000 with up to two decimal places.");
     }
@@ -186,36 +190,66 @@ const UpiScreen = () => {
   const showReceipt = (transactionId) => {
     setPin("");
     setAmount("");
-    if (!accountDebit) playSuccessSound();
+    playSuccessSound();
     router.replace({ pathname: "/payment-success", params: { transactionId } });
   };
 
-  const pendingPayment = (id, token, details) => {
+  // Poll the original payment only. Never repeat a transfer or infer failure from a timeout.
+  useEffect(() => {
+    if (!review) return;
+    let stopped = false;
+    let timer;
+    let controller;
+    const { details, token, name } = review;
     const check = async () => {
+      controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
       try {
         const response = await fetch(
-          `https://glbpay-master.onrender.com/api/app/upi-transfer/${id}`,
-          { headers: { Authorization: `Bearer ${token}` } },
+          `https://glbpay-master.onrender.com/api/app/upi-transfer/${details.paymentId}`,
+          { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal },
         );
         const result = await response.json();
-        if (prepareReceipt(response.status, result.transaction, details, merchantName)) {
+        if (stopped) return;
+        if (prepareReceipt(response.status, result.transaction, details, name)) {
+          setReview(null);
           return showReceipt(result.transaction.transactionId);
         }
-        if (response.status === 422) {
+        if (response.status === 422 && result.paymentId === details.paymentId) {
           submitting.current = false;
+          setReview(null);
+          setPaymentId(null);
+          setIsProcessing(false);
           fetchActiveAccounts();
           return Alert.alert("Payment failed", result.msg);
         }
       } catch {
-        // A failed status lookup does not imply a failed payout.
+        // The server may already have committed the decision.
+      } finally {
+        clearTimeout(timeout);
       }
-      pendingPayment(id, token, details);
+      if (stopped) return;
+      if (Date.now() > review.deadline + 8000) {
+        setReview(null);
+        setIsProcessing(false);
+        Alert.alert("Payment not confirmed", "Check your GLB history before trying again.", [
+          { text: "Check status", onPress: () => {
+            setIsProcessing(true);
+            setReview({ ...review, deadline: Date.now() });
+          } },
+          { text: "View history", onPress: () => router.replace("/money") },
+        ], { cancelable: false });
+        return;
+      }
+      timer = setTimeout(check, 1400);
     };
-    Alert.alert("Payment pending", "Funds reserved. Do not pay again.", [
-      { text: "Check status", onPress: check },
-      { text: "View history", onPress: () => router.replace("/money") },
-    ], { cancelable: false });
-  };
+    check();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      controller?.abort();
+    };
+  }, [review]);
 
   const handleSubmitPin = async () => {
     if (pin.length !== pinLength) {
@@ -248,13 +282,25 @@ const UpiScreen = () => {
       return;
     }
 
+    const watch = (result = {}) => {
+      const remaining = Date.parse(result.expiresAt) - result.now;
+      setReview({ token, name: merchantName,
+        deadline: Date.now() + (Number.isFinite(remaining) ? Math.max(0, remaining) : 60000),
+        details: { paymentId, manualSettlement: true, senderUpiId: currentSenderId,
+          receiverUpiId: currentReceiverId, amount: Number(currentAmountValue) },
+      });
+    };
+    const controller = external ? new AbortController() : null;
+    const timeout = external ? setTimeout(() => controller.abort(), 10000) : null;
     try {
       const isBankFlow = flowType === "bank";
 
       // Endpoint selection based on flowType
       const endpoint = isBankFlow
         ? `https://glbpay-master.onrender.com/api/app/bank-transfer`
-        : `https://glbpay-master.onrender.com/api/app/upi-transfer`;
+        : external
+          ? "https://glbpay-master.onrender.com/api/app/upi-request"
+          : "https://glbpay-master.onrender.com/api/app/upi-transfer";
 
       // Payload body based on flowType
       const requestBody = isBankFlow
@@ -262,12 +308,13 @@ const UpiScreen = () => {
             destination: params.destination,
             senderAccountNumber: selectedAccount.saving_number,
             receiverAccountNumber: currentReceiverId,
+            receiverName: request.name,
             amount: Number(currentAmountValue),
             upiPin: pin,
             note: "GLB Pay Transfer",
           }
         : {
-            ...(external && { paymentId, ...(localDebit && { localDebit: true }) }),
+            ...(external && { paymentId, manualSettlement: true, qrName: merchantName }),
             senderUpiId: currentSenderId,
             receiverUpiId: currentReceiverId,
             amount: Number(currentAmountValue),
@@ -276,6 +323,7 @@ const UpiScreen = () => {
           };
 
       const response = await fetch(endpoint, {
+        ...(external && { signal: controller.signal }),
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -284,20 +332,24 @@ const UpiScreen = () => {
         body: JSON.stringify(requestBody),
       });
 
-      const result = await response.json();
+      const result = external && response.status === 404 ? {} : await response.json();
 
       const transaction = result?.transaction;
       if (prepareReceipt(response.status, transaction, requestBody, merchantName)) {
         showReceipt(transaction.transactionId);
       } else {
-        setIsProcessing(false);
         if (external && response.status === 202 && paymentId === result.paymentId) {
-          return pendingPayment(paymentId, token, {
-            paymentId, senderUpiId: currentSenderId, receiverUpiId: currentReceiverId,
-            amount: Number(currentAmountValue),
-          });
+          return watch(result);
         }
+        if (external && response.status >= 500) return watch();
+        if (external && response.status === 404) {
+          submitting.current = false;
+          setIsProcessing(false);
+          return Alert.alert("Payment failed", "Could not start this payment. No money was deducted.");
+        }
+        setIsProcessing(false);
         if (response.status === 422 && external) {
+          setPaymentId(null);
           fetchActiveAccounts();
         }
         if (response.status < 400 || response.status >= 500) {
@@ -314,10 +366,13 @@ const UpiScreen = () => {
         );
       }
     } catch (error) {
+      if (external) return watch();
       setIsProcessing(false);
       Alert.alert("Payment not confirmed", "Check transaction history before retrying.", [
         { text: "View history", onPress: () => router.replace("/money") }
       ], { cancelable: false });
+    } finally {
+      clearTimeout(timeout);
     }
   };
 
@@ -361,7 +416,7 @@ const UpiScreen = () => {
                 color={isProcessing ? "#AAA" : "#333"}
               />
             </TouchableOpacity>
-            <Text style={styles.amountHeaderTitle}>{accountDebit ? "Account debit" : "Pay money"}</Text>
+            <Text style={styles.amountHeaderTitle}>{"Pay money"}</Text>
             <View style={{ width: 24 }} />
           </View>
 
@@ -387,7 +442,7 @@ const UpiScreen = () => {
                   fontWeight: "bold",
                 }}
               >
-                {external ? (accountDebit ? "Account debit" : "UPI") : `Mode: ${flowType ? flowType.toUpperCase() : "DEFAULT/UPI"}`}
+                {external ? "UPI" : `Mode: ${flowType ? flowType.toUpperCase() : "DEFAULT/UPI"}`}
               </Text>
             </View>
 
@@ -459,11 +514,6 @@ const UpiScreen = () => {
 
         {/* Primary Bottom Action Button */}
         <View style={styles.bottomButtonContainer}>
-          {accountDebit && (
-            <Text style={[styles.summary, { marginBottom: 12 }]}>
-              This deducts money from your account without paying the recipient.
-            </Text>
-          )}
           <TouchableOpacity
             style={[
               styles.payWithUpiBtn,
@@ -518,10 +568,10 @@ const UpiScreen = () => {
             <View style={styles.payBanner}>
               <View>
                 <Text style={styles.payBannerAmount}>
-                  {accountDebit ? "Debit" : "Pay"} ₹{formatAmount()}
+                  {"Pay"} ₹{formatAmount()}
                 </Text>
                 <Text style={styles.payBannerTo} numberOfLines={1}>
-                  {accountDebit ? "No transfer to recipient" : `To ${merchantName}`}
+                  {`To ${merchantName}`}
                 </Text>
               </View>
               <View style={styles.payBannerRight}>
@@ -593,7 +643,7 @@ const UpiScreen = () => {
                   onPress={handleSubmitPin}
                   disabled={isProcessing}
                 >
-                  <Text style={styles.payKeyText}>{accountDebit ? "Debit" : "Pay"}</Text>
+                  <Text style={styles.payKeyText}>{"Pay"}</Text>
                 </TouchableOpacity>
               </View>
             </View>

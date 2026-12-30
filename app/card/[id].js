@@ -5,10 +5,8 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-rou
 import * as ScreenCapture from 'expo-screen-capture';
 import { Ionicons } from '@expo/vector-icons';
 import CardView from '../../components/CardView';
-import PinModal from '../../components/PinModal';
 import { colors as c, radius, spacing, fontSizes } from '../../constants/theme';
-import { sampleCode } from '../../data/cards';
-import { getCardDetails, revealCard } from '../../services/api';
+import { getCardDetails } from '../../services/api';
 
 const comingSoon = () => Alert.alert('Coming soon');
 const controls = [
@@ -36,29 +34,30 @@ export default function CardDetails() {
   const { id } = useLocalSearchParams();
   const card = getCardDetails(id);
   const [protectedScreen, setProtectedScreen] = useState(false);
-  const [number, setNumber] = useState(null);
-  const [prompt, setPrompt] = useState(false);
-  const [pin, setPin] = useState('');
-
+  const [visibleId, setVisibleId] = useState(null);
+  const visible = protectedScreen && visibleId === id;
+  const [codeId, setCodeId] = useState(null);
+  const codeVisible = protectedScreen && codeId === id;
   const clear = useCallback(() => {
-    setNumber(null);
-    setPrompt(false);
-    setPin('');
+    setVisibleId(null);
+    setCodeId(null);
   }, []);
 
   useFocusEffect(useCallback(() => {
     const key = 'card-' + id;
     let focused = true;
     ScreenCapture.preventScreenCaptureAsync(key).then(() => {
-      if (focused) setProtectedScreen(true);
+      if (focused) {
+        setProtectedScreen(true);
+        if (AppState.currentState === 'active') setVisibleId(id);
+      }
     }).catch(() => {
       if (focused) Alert.alert('Card locked', 'Screen protection is unavailable.');
     });
     const change = AppState.addEventListener('change', state => {
       if (state !== 'active') clear();
     });
-    // Android dialogs can blur the activity while the keypad is open.
-    const blur = AppState.addEventListener('blur', () => setNumber(null));
+    const blur = AppState.addEventListener('blur', clear);
     return () => {
       focused = false;
       change.remove();
@@ -70,21 +69,16 @@ export default function CardDetails() {
   }, [id, clear]));
 
   useEffect(() => {
-    if (!number && !prompt) return;
-    const timeout = setTimeout(clear, 30000);
+    if (!visible) return;
+    const timeout = setTimeout(() => setVisibleId(null), 30000);
     return () => clearTimeout(timeout);
-  }, [number, prompt, clear]);
+  }, [visible]);
 
-  function submit() {
-    const result = revealCard(id, pin);
-    setPin('');
-    if (!result) {
-      Alert.alert('Incorrect sample PIN', 'Use the sample PIN shown on the keypad screen.');
-      return;
-    }
-    setPrompt(false);
-    setNumber(result);
-  }
+  useEffect(() => {
+    if (!codeVisible) return;
+    const timeout = setTimeout(() => setCodeId(null), 30000);
+    return () => clearTimeout(timeout);
+  }, [codeVisible]);
 
   const blocked = card?.status === 'Blocked';
   return (
@@ -96,21 +90,20 @@ export default function CardDetails() {
           <Ionicons name="arrow-back" size={24} color={c.deep} />
         </TouchableOpacity>
         <Text style={s.title}>Card details</Text>
-        <Text style={s.sample}>Sample data</Text>
       </View>
-      {!card ? <Text style={s.message}>Open a card from Money to view its details.</Text> : (
+      {!card ? <Text style={s.message}>Open a card from Debit Cards or Money to view its details.</Text> : (
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-          <CardView card={card} number={number} />
+          <CardView card={card} number={visible ? card.number : null} />
           <TouchableOpacity accessibilityRole="button" disabled={blocked || !protectedScreen}
             style={[s.button, (blocked || !protectedScreen) && { backgroundColor: c.disabled }]}
-            onPress={() => number ? clear() : setPrompt(true)}>
-            <Ionicons name={number ? 'eye-off-outline' : 'eye-outline'} size={20} color={c.white} />
-            <Text style={s.buttonText}>{number ? 'Hide card number' : 'Show card number'}</Text>
+            onPress={() => visible ? clear() : setVisibleId(id)}>
+            <Ionicons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={c.white} />
+            <Text style={s.buttonText}>{visible ? 'Hide card number' : 'Show card number'}</Text>
           </TouchableOpacity>
           <Text style={s.message}>
             {blocked ? 'Number hidden while this card is blocked.'
-              : number ? 'Card number hides automatically after 30 seconds.'
-              : 'Demo only. Use the sample PIN, never your real UPI PIN.'}
+              : visible ? 'Card number hides automatically after 30 seconds.'
+              : 'Tap above to view all 16 digits.'}
           </Text>
 
           <Text style={s.heading}>Card information</Text>
@@ -125,6 +118,15 @@ export default function CardDetails() {
             </Row>
             <Row label="Issue date" value={card.issued} />
             <Row label="Expiry" value={card.expiry} />
+            <Row label="CVV" value={codeVisible ? card.displayCode : '•••'}>
+              <TouchableOpacity accessibilityRole="button" hitSlop={10}
+                accessibilityLabel={codeVisible ? 'Hide CVV' : 'Show CVV'}
+                disabled={blocked || !protectedScreen || !card.displayCode}
+                onPress={() => setCodeId(codeVisible ? null : id)}>
+                <Ionicons name={codeVisible ? 'eye-off-outline' : 'eye-outline'} size={21}
+                  color={blocked || !protectedScreen || !card.displayCode ? c.disabled : c.primary} />
+              </TouchableOpacity>
+            </Row>
           </View>
 
           <Text style={s.heading}>Daily limits</Text>
@@ -150,11 +152,6 @@ export default function CardDetails() {
             <Row icon="alert-circle-outline" label="Report lost or stolen" danger onPress={comingSoon} />
             <Row icon="download-outline" label="Download statement" onPress={comingSoon} />
           </View>
-          <PinModal visible={prompt} lastFour={card.accountLast4} demoCode={sampleCode}
-            pinLength={sampleCode.length} entered={pin.length} onClose={clear}
-            onDigit={digit => setPin(current => (current + digit).slice(0, sampleCode.length))}
-            onBackspace={() => setPin(current => current.slice(0, -1))}
-            onSubmit={submit} />
         </ScrollView>
       )}
     </SafeAreaView>
@@ -165,8 +162,6 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.paper },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: spacing.lg },
   title: { flex: 1, fontWeight: '800', fontSize: fontSizes.heading, color: c.deep },
-  sample: { color: c.orange, backgroundColor: c.peach, borderRadius: radius.pill,
-    paddingHorizontal: 12, paddingVertical: 6, fontSize: 12, fontWeight: '700' },
   content: { width: '100%', maxWidth: 484, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: 32 },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     marginTop: 14, padding: 14, backgroundColor: c.primary, borderRadius: radius.md },

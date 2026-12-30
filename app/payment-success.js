@@ -61,7 +61,7 @@ const PaymentSuccessScreen = () => {
     };
 
     const debitOnly = receipt.localDebit;
-    const upiReceipt = debitOnly || Boolean(receipt.externalReference);
+    const upiReceipt = receipt.manual || debitOnly || Boolean(receipt.externalReference);
     const formatRupees = value => value.toLocaleString('en-IN', {
         minimumFractionDigits: 2, maximumFractionDigits: 2,
     });
@@ -81,7 +81,7 @@ const PaymentSuccessScreen = () => {
                     </Animated.View>
 
                     <Text style={styles.successHeadingText}>
-                        {debitOnly ? 'Account debited' : upiReceipt ? 'Payment Successful' : 'Payment Success'}
+                        {receipt.manual ? 'Payment confirmed by GLB' : debitOnly ? 'Account debited' : upiReceipt ? 'Payment Successful' : 'Payment Success'}
                     </Text>
                     {debitOnly && <Text style={styles.debitNote}>No transfer to recipient</Text>}
                     <Text style={styles.dateTimeText}>{getPaymentDateTime()}</Text>
